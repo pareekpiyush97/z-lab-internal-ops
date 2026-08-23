@@ -28,6 +28,7 @@ export default function StockManager({
   const [itemError, setItemError] = useState('');
   const [itemSaving, setItemSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showAllStock, setShowAllStock] = useState(false);
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>(EMPTY_PURCHASE);
@@ -317,24 +318,24 @@ export default function StockManager({
                 </td>
               </tr>
             )}
-            {items.map((item) => {
+            {(showAllStock ? items : items.slice(0, 8)).map((item) => {
               return (
                 <tr key={item.id} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-3 font-medium text-slate-800">{item.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{item.category}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-1.5 font-medium text-slate-800">{item.name}</td>
+                  <td className="px-4 py-1.5 text-slate-600">{item.category}</td>
+                  <td className="px-4 py-1.5">
                     <span style={{ fontFamily: 'Arial, Helvetica, sans-serif' }} className="text-black font-normal">
                       {item.qty} {item.unit}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-1.5">
                     <StockQtyControl
                       item={item}
                       busy={busyId === item.id}
                       onAdjust={(delta) => adjust(item.id, delta)}
                     />
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-1.5 text-right">
                     <button
                       onClick={() => removeItem(item)}
                       disabled={busyId === item.id}
@@ -348,6 +349,14 @@ export default function StockManager({
             })}
           </tbody>
         </table>
+        {items.length > 8 && (
+          <button
+            onClick={() => setShowAllStock((v) => !v)}
+            className="w-full border-t border-slate-100 px-4 py-2.5 text-sm font-medium text-blue-600 hover:bg-slate-50 transition-colors"
+          >
+            {showAllStock ? 'Show less' : `Show more (${items.length - 8} more)`}
+          </button>
+        )}
       </div>
 
       {isOwner && (
@@ -422,7 +431,7 @@ function StockQtyControl({
       <button
         onClick={() => onAdjust(-1)}
         disabled={busy}
-        className="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm transition-colors disabled:opacity-60"
+        className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm transition-colors disabled:opacity-60"
       >
         −
       </button>
@@ -440,12 +449,12 @@ function StockQtyControl({
           }
         }}
         onBlur={commit}
-        className="w-16 text-center rounded-md border border-slate-300 bg-white text-slate-900 py-1 text-sm"
+        className="w-14 text-center rounded-md border border-slate-300 bg-white text-slate-900 py-0.5 text-sm"
       />
       <button
         onClick={() => onAdjust(1)}
         disabled={busy}
-        className="w-7 h-7 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm transition-colors disabled:opacity-60"
+        className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm transition-colors disabled:opacity-60"
       >
         +
       </button>
