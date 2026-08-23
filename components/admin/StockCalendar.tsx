@@ -15,6 +15,7 @@ export default function StockCalendar({ purchases, items }: { purchases: StockPu
   const now = new Date();
   const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [selected, setSelected] = useState<string | null>(dayKey(now.getFullYear(), now.getMonth(), now.getDate()));
+  const [showAllItems, setShowAllItems] = useState(false);
 
   const byDay = useMemo(() => {
     const map = new Map<string, StockPurchase[]>();
@@ -170,8 +171,8 @@ export default function StockCalendar({ purchases, items }: { purchases: StockPu
             <p className="text-sm text-paperdim">No stock items yet.</p>
           ) : (
             <div className="rounded-xl bg-white divide-y divide-slate-100 overflow-hidden">
-              {items.map((it) => (
-                <div key={it.id} className="px-4 py-3 flex items-center justify-between gap-3">
+              {(showAllItems ? items : items.slice(0, 8)).map((it) => (
+                <div key={it.id} className="px-4 py-2 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 truncate">{it.name}</p>
                     <p className="text-xs text-slate-600 truncate">{it.category} · updated {new Date(it.updatedAt).toLocaleDateString('en-IN')}</p>
@@ -181,6 +182,14 @@ export default function StockCalendar({ purchases, items }: { purchases: StockPu
                   </span>
                 </div>
               ))}
+              {items.length > 8 && (
+                <button
+                  onClick={() => setShowAllItems((v) => !v)}
+                  className="w-full px-4 py-2.5 text-sm font-medium text-blue-600 hover:bg-slate-50 transition-colors"
+                >
+                  {showAllItems ? 'Show less' : `Show more (${items.length - 8} more)`}
+                </button>
+              )}
             </div>
           )}
         </div>
