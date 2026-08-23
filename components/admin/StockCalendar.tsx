@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { StockPurchase } from '@/lib/types';
+import type { StockPurchase, StockItem } from '@/lib/types';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -11,7 +11,7 @@ function dayKey(y: number, m: number, d: number) {
 }
 const money = (n: number) => `₹${(n || 0).toLocaleString('en-IN')}`;
 
-export default function StockCalendar({ purchases }: { purchases: StockPurchase[] }) {
+export default function StockCalendar({ purchases, items }: { purchases: StockPurchase[]; items: StockItem[] }) {
   const now = new Date();
   const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [selected, setSelected] = useState<string | null>(dayKey(now.getFullYear(), now.getMonth(), now.getDate()));
@@ -157,6 +157,28 @@ export default function StockCalendar({ purchases }: { purchases: StockPurchase[
                       </span>
                     ))}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Current available stock — snapshot for the current month */}
+          <h3 className="text-base font-semibold text-paper mt-8 mb-3">
+            Available stock <span className="text-paperdim font-normal">· {items.length} item{items.length === 1 ? '' : 's'} · {MONTHS[now.getMonth()]} {now.getFullYear()}</span>
+          </h3>
+          {items.length === 0 ? (
+            <p className="text-sm text-paperdim">No stock items yet.</p>
+          ) : (
+            <div className="rounded-xl bg-white divide-y divide-slate-100 overflow-hidden">
+              {items.map((it) => (
+                <div key={it.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{it.name}</p>
+                    <p className="text-xs text-slate-600 truncate">{it.category} · updated {new Date(it.updatedAt).toLocaleDateString('en-IN')}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold text-slate-800">
+                    {it.qty} {it.unit}
+                  </span>
                 </div>
               ))}
             </div>
