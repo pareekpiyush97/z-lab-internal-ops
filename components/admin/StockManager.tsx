@@ -3,6 +3,7 @@
 import { adminFetch } from '@/lib/adminFetch';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { StockItem, StockPurchase } from '@/lib/types';
 import { STOCK_CATEGORIES } from '@/lib/job-catalog';
 
@@ -29,6 +30,7 @@ export default function StockManager({
   const [itemSaving, setItemSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showAllStock, setShowAllStock] = useState(false);
+  const router = useRouter();
 
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>(EMPTY_PURCHASE);
@@ -84,6 +86,7 @@ export default function StockManager({
       setItemForm(EMPTY_ITEM);
       setAddOpen(false);
       await refreshItems();
+      router.refresh();
     } finally {
       setItemSaving(false);
     }
@@ -97,7 +100,10 @@ export default function StockManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ delta }),
       });
-      if (res.ok) await refreshItems();
+      if (res.ok) {
+        await refreshItems();
+        router.refresh();
+      }
     } finally {
       setBusyId(null);
     }
@@ -108,7 +114,10 @@ export default function StockManager({
     setBusyId(item.id);
     try {
       const res = await adminFetch(`/api/admin/stock/${item.id}`, { method: 'DELETE' });
-      if (res.ok) await refreshItems();
+      if (res.ok) {
+        await refreshItems();
+        router.refresh();
+      }
     } finally {
       setBusyId(null);
     }
@@ -146,6 +155,7 @@ export default function StockManager({
       setPurchaseForm(EMPTY_PURCHASE);
       setPurchaseOpen(false);
       await Promise.all([refreshItems(), refreshPurchases()]);
+      router.refresh();
     } finally {
       setPurchaseSaving(false);
     }

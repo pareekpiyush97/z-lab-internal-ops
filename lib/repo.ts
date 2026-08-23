@@ -504,6 +504,8 @@ export async function listStockItems(): Promise<StockItem[]> {
   return rows.map(mapStockItem);
 }
 
+export class DuplicateStockNameError extends Error {}
+
 export async function createStockItem(input: {
   name: string;
   category: string;
@@ -511,6 +513,8 @@ export async function createStockItem(input: {
   unit: string;
   lowAt?: number;
 }): Promise<StockItem> {
+  const dup = await queryOne('select id from stock_items where lower(name) = lower($1)', [input.name.trim()]);
+  if (dup) throw new DuplicateStockNameError(`An item named "${input.name.trim()}" already exists.`);
   const row = await queryOne(
     `insert into stock_items (name, category, qty, unit, low_at) values ($1,$2,$3,$4,$5) returning *`,
     [input.name, input.category, input.qty, input.unit, input.lowAt ?? 3]

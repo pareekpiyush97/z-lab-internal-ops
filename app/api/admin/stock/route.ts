@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stockItemCreateSchema } from '@/lib/validation';
-import { listStockItems, createStockItem } from '@/lib/repo';
+import { listStockItems, createStockItem, DuplicateStockNameError } from '@/lib/repo';
 
 export async function GET() {
   const items = await listStockItems();
@@ -20,6 +20,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid input.' }, { status: 400 });
   }
 
-  const item = await createStockItem(parsed.data);
-  return NextResponse.json({ item }, { status: 201 });
+  try {
+    const item = await createStockItem(parsed.data);
+    return NextResponse.json({ item }, { status: 201 });
+  } catch (err) {
+    if (err instanceof DuplicateStockNameError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
+    throw err;
+  }
 }
