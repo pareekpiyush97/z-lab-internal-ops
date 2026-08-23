@@ -9,6 +9,7 @@ const STAFF_NAV = [
   { href: '/admin/leads', label: 'Leads' },
   { href: '/admin/stock', label: 'Stock & Logistics' },
   { href: '/admin/history', label: 'Service History' },
+  { href: '/admin/attendance', label: 'Attendance' },
   { href: '/admin/reminders', label: 'Reminders' },
 ];
 

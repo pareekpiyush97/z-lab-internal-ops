@@ -145,3 +145,22 @@ export const reminderPatchSchema = z.object({
 });
 
 export const pnlPeriodSchema = z.enum(['today', 'week', 'month', 'all']);
+
+// ---------------- Attendance ----------------
+export const employeeCreateSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(80),
+});
+
+export const attendanceMarkSchema = z.object({
+  employeeId: z.string().uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Bad date'),
+  action: z.enum(['checkin', 'checkout', 'half_day', 'leave']),
+});
+
+export const attendanceEditSchema = z.object({
+  employeeId: z.string().uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Bad date'),
+  status: z.enum(['present', 'half_day', 'leave', 'absent']),
+  checkIn: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+  checkOut: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+});

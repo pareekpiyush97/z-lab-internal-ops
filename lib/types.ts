@@ -129,3 +129,24 @@ export interface VehicleSighting {
   matchedLeadId?: string | null;
   createdAt: string;
 }
+
+// ---------------- Attendance ----------------
+export type AttendanceStatus = 'present' | 'half_day' | 'leave' | 'absent';
+
+export interface Employee {
+  id: string;
+  name: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  date: string; // YYYY-MM-DD
+  status: AttendanceStatus;
+  checkIn: string | null; // HH:MM
+  checkOut: string | null; // HH:MM
+  createdAt: string;
+  updatedAt: string;
+}

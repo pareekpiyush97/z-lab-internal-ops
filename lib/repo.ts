@@ -13,6 +13,9 @@ import type {
   StockPurchase,
   Reminder,
   PnlSummary,
+  Employee,
+  AttendanceRecord,
+  AttendanceStatus,
 } from './types';
 
 // Thin, explicit data-access layer over Postgres. Every query below is
@@ -640,4 +643,143 @@ export async function getPnlSummary(period: 'today' | 'week' | 'month' | 'all'):
   const cost = costPurchases.reduce((sum, p) => sum + (p.totalCost || 0), 0);
 
   return { period, revenue, cost, profit: revenue - cost, revenueJobs, costPurchases };
+}
+
+// ---------------- Attendance ----------------
+// Tables are auto-provisioned on first use (idempotent CREATE ... IF NOT
+// EXISTS) so no separate migration step is needed. A handful of demo
+// employees are seeded once if the employees table is empty.
+
+function mapEmployee(row: any): Employee {
+  return { id: row.id, name: row.name, active: row.active, createdAt: iso(row.created_at) };
+}
+function mapAttendance(row: any): AttendanceRecord {
+  return {
+    id: row.id,
+    employeeId: row.employee_id,
+    date: String(row.date).slice(0, 10),
+    status: row.status,
+    checkIn: row.check_in,
+    checkOut: row.check_out,
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at),
+  };
+}
+
+let __attendanceReady: Promise<void> | null = null;
+function ensureAttendanceSchema(): Promise<void> {
+  if (!__attendanceReady) {
+    __attendanceReady = (async () => {
+      await query(`create table if not exists employees (
+        id uuid primary key default gen_random_uuid(),
+        name text not null,
+        active boolean not null default true,
+        created_at timestamptz not null default now()
+      )`);
+      await query(`create table if not exists attendance (
+        id uuid primary key default gen_random_uuid(),
+        employee_id uuid not null references employees(id) on delete cascade,
+        date date not null,
+        status text not null default 'absent' check (status in ('present','half_day','leave','absent')),
+        check_in text,
+        check_out text,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now(),
+        unique (employee_id, date)
+      )`);
+      const existing = await query('select id from employees limit 1');
+      if (existing.length === 0) {
+        for (const name of ['Ramesh Kumar', 'Suresh Yadav', 'Amit Sharma', 'Vijay Singh', 'Deepak Verma']) {
+          await query('insert into employees (name) values ($1)', [name]);
+        }
+      }
+    })().catch((err) => {
+      __attendanceReady = null; // let a later call retry if this one failed
+      throw err;
+    });
+  }
+  return __attendanceReady;
+}
+
+// Current time as HH:MM in IST (the shop's local time), regardless of server TZ.
+function nowIstHHMM(): string {
+  return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(11, 16);
+}
+
+export async function listEmployees(): Promise<Employee[]> {
+  await ensureAttendanceSchema();
+  const rows = await query('select * from employees where active = true order by name asc');
+  return rows.map(mapEmployee);
+}
+
+export async function createEmployee(name: string): Promise<Employee> {
+  await ensureAttendanceSchema();
+  const row = await queryOne('insert into employees (name) values ($1) returning *', [name]);
+  return mapEmployee(row);
+}
+
+// Soft-delete so past attendance history stays intact.
+export async function deactivateEmployee(id: string): Promise<boolean> {
+  await ensureAttendanceSchema();
+  const rows = await query('update employees set active = false where id = $1 returning id', [id]);
+  return rows.length > 0;
+}
+
+export async function getAttendanceForDate(date: string): Promise<AttendanceRecord[]> {
+  await ensureAttendanceSchema();
+  const rows = await query('select * from attendance where date = $1', [date]);
+  return rows.map(mapAttendance);
+}
+
+export async function markAttendance(
+  employeeId: string,
+  date: string,
+  action: 'checkin' | 'checkout' | 'half_day' | 'leave'
+): Promise<AttendanceRecord> {
+  await ensureAttendanceSchema();
+  await query(
+    `insert into attendance (employee_id, date) values ($1,$2) on conflict (employee_id, date) do nothing`,
+    [employeeId, date]
+  );
+  const t = nowIstHHMM();
+  if (action === 'checkin') {
+    await query(
+      `update attendance set status='present', check_in = coalesce(check_in, $3), updated_at = now() where employee_id=$1 and date=$2`,
+      [employeeId, date, t]
+    );
+  } else if (action === 'checkout') {
+    await query(
+      `update attendance set check_out = $3, status = case when status='absent' then 'present' else status end, updated_at = now() where employee_id=$1 and date=$2`,
+      [employeeId, date, t]
+    );
+  } else if (action === 'half_day') {
+    await query(`update attendance set status='half_day', updated_at = now() where employee_id=$1 and date=$2`, [employeeId, date]);
+  } else if (action === 'leave') {
+    await query(`update attendance set status='leave', check_in=null, check_out=null, updated_at = now() where employee_id=$1 and date=$2`, [employeeId, date]);
+  }
+  const row = await queryOne('select * from attendance where employee_id=$1 and date=$2', [employeeId, date]);
+  return mapAttendance(row);
+}
+
+// Owner-only full override / correction. Clearing a day (absent + no times)
+// deletes the record.
+export async function editAttendance(
+  employeeId: string,
+  date: string,
+  patch: { status: AttendanceStatus; checkIn?: string | null; checkOut?: string | null }
+): Promise<AttendanceRecord | null> {
+  await ensureAttendanceSchema();
+  const checkIn = patch.checkIn ?? null;
+  const checkOut = patch.checkOut ?? null;
+  if (patch.status === 'absent' && !checkIn && !checkOut) {
+    await query('delete from attendance where employee_id=$1 and date=$2', [employeeId, date]);
+    return null;
+  }
+  await query(
+    `insert into attendance (employee_id, date, status, check_in, check_out) values ($1,$2,$3,$4,$5)
+     on conflict (employee_id, date) do update set status=excluded.status, check_in=excluded.check_in, check_out=excluded.check_out, updated_at=now()`,
+    [employeeId, date, patch.status, checkIn, checkOut]
+  );
+  const row = await queryOne('select * from attendance where employee_id=$1 and date=$2', [employeeId, date]);
+  return row ? mapAttendance(row) : null;
 }
