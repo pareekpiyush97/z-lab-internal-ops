@@ -159,16 +159,16 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
         </button>
       </div>
 
-      <div className="invoice-sheet bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm max-w-3xl mx-auto p-8">
-        {/* Seller (Z Lab) — top */}
-        <div className="flex justify-between items-start gap-4 pb-4 border-b-2 border-slate-400">
+      <div className="invoice-sheet bg-white text-slate-900 border border-slate-800 max-w-3xl mx-auto text-sm">
+        {/* Seller (Z Lab) header */}
+        <div className="flex justify-between items-start gap-4 p-4 border-b-2 border-slate-800">
           <div className="flex items-start gap-3 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/zlab-logo-dark.png" alt="Z Lab Design" className="h-11 w-auto shrink-0" />
+            <img src="/zlab-logo-dark.png" alt="Z Lab Design" className="h-12 w-auto shrink-0" />
             <div className="text-xs text-slate-700 leading-relaxed min-w-0">
               <div className="text-base font-bold text-slate-900">{profile.name || 'Z Lab Design'}</div>
               {profile.address && <div className="whitespace-pre-line">{profile.address}</div>}
-              <div className="font-semibold text-slate-800">GSTIN {profile.gstin || '—'}</div>
+              <div className="font-semibold text-slate-900">GSTIN {profile.gstin || '\u2014'}</div>
               {profile.phone && <div>Phone: {profile.phone}</div>}
               {profile.email && <div>{profile.email}</div>}
             </div>
@@ -177,67 +177,74 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
         </div>
 
         {/* Invoice No / Date */}
-        <div className="border-b border-slate-300 text-sm">
-          <div className="flex py-2 border-b border-slate-100">
-            <span className="w-40 text-slate-600">Invoice No.</span>
-            <span className="font-semibold font-mono text-slate-900">: {invoice.invoiceNumber}</span>
+        <div className="grid grid-cols-2 border-b-2 border-slate-800">
+          <div className="p-2.5 border-r border-slate-800">
+            <div className="text-[11px] text-slate-500 uppercase tracking-wide">Invoice No.</div>
+            <div className="font-semibold font-mono text-slate-900">{invoice.invoiceNumber}</div>
           </div>
-          <div className="flex py-2">
-            <span className="w-40 text-slate-600">Invoice Date</span>
-            <span className="font-semibold text-slate-900">: {dateStr}</span>
+          <div className="p-2.5">
+            <div className="text-[11px] text-slate-500 uppercase tracking-wide">Invoice Date</div>
+            <div className="font-semibold text-slate-900">{dateStr}</div>
           </div>
         </div>
 
-        {/* Bill To bar */}
-        <div className="bg-slate-100 border-b border-slate-300 px-3 py-2 font-bold text-slate-800">Bill To</div>
-
-        {/* Buyer */}
-        <div className="py-3 border-b border-slate-200">
-          <div className="text-base font-bold text-slate-900">{invoice.customerName}</div>
-          {invoice.customerAddress && <div className="text-xs text-slate-600 whitespace-pre-line">{invoice.customerAddress}</div>}
-          {invoice.customerPhone && <div className="text-xs text-slate-600">{invoice.customerPhone}</div>}
-          {invoice.customerGstin && <div className="text-xs text-slate-800 font-semibold mt-0.5">GSTIN {invoice.customerGstin}</div>}
+        {/* Bill To */}
+        <div className="border-b-2 border-slate-800">
+          <div className="bg-slate-100 px-3 py-1.5 font-bold text-slate-800 text-xs uppercase tracking-wider border-b border-slate-300">Bill To</div>
+          <div className="p-3">
+            <div className="text-base font-bold text-slate-900">{invoice.customerName}</div>
+            {invoice.customerAddress && <div className="text-xs text-slate-600 whitespace-pre-line">{invoice.customerAddress}</div>}
+            {invoice.customerPhone && <div className="text-xs text-slate-600">Phone: {invoice.customerPhone}</div>}
+            {invoice.customerGstin && <div className="text-xs text-slate-900 font-semibold mt-0.5">GSTIN {invoice.customerGstin}</div>}
+          </div>
         </div>
 
         {/* Items */}
-        <table className="w-full text-sm border border-slate-200 mt-5 mb-4">
+        <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="bg-slate-50 text-left text-xs text-slate-600">
-              <th className="px-3 py-2 border-b border-slate-200 w-8">#</th>
-              <th className="px-3 py-2 border-b border-slate-200">Description</th>
-              <th className="px-3 py-2 border-b border-slate-200 text-right">Amount</th>
+            <tr className="bg-slate-100 text-xs text-slate-700">
+              <th className="border-b-2 border-slate-800 px-2 py-2 w-8 text-center">#</th>
+              <th className="border-b-2 border-slate-800 px-3 py-2 text-left">Description</th>
+              <th className="border-b-2 border-slate-800 border-l border-slate-300 px-3 py-2 text-right w-36">Amount</th>
             </tr>
           </thead>
           <tbody>
             {invoice.items.map((it, i) => (
               <tr key={i}>
-                <td className="px-3 py-2 border-b border-slate-100">{i + 1}</td>
-                <td className="px-3 py-2 border-b border-slate-100">{it.description}</td>
-                <td className="px-3 py-2 border-b border-slate-100 text-right">{money(it.amount)}</td>
+                <td className="border-b border-slate-200 px-2 py-2 text-center text-slate-600">{i + 1}</td>
+                <td className="border-b border-slate-200 px-3 py-2">{it.description}</td>
+                <td className="border-b border-slate-200 border-l border-slate-300 px-3 py-2 text-right">{money(it.amount)}</td>
               </tr>
             ))}
           </tbody>
         </table>
 
-        <div className="flex justify-end">
-          <div className="w-64 text-sm">
-            <div className="flex justify-between py-1"><span className="text-slate-600">Taxable value</span><span>{money(invoice.taxable)}</span></div>
-            <div className="flex justify-between py-1"><span className="text-slate-600">CGST ({cgstPct}%)</span><span>{money(invoice.cgst)}</span></div>
-            <div className="flex justify-between py-1"><span className="text-slate-600">SGST ({cgstPct}%)</span><span>{money(invoice.sgst)}</span></div>
-            <div className="flex justify-between py-2 border-t border-slate-300 font-bold text-base"><span>Total</span><span>{money(invoice.total)}</span></div>
-          </div>
-        </div>
-        <div className="text-xs text-slate-600 mt-2">Amount in words: <span className="font-medium">{inWords(invoice.total)} Rupees Only</span></div>
-
-        <div className="flex justify-end mt-10">
-          <div className="text-center">
-            <div className="text-xs text-slate-600 mb-8">For {profile.name || 'Z Lab Design'}</div>
-            <div className="border-t border-slate-400 pt-1 text-[11px] text-slate-600 w-44">Authorized Signatory</div>
-          </div>
+        {/* Totals */}
+        <div className="flex justify-end border-t-2 border-slate-800">
+          <table className="text-sm">
+            <tbody>
+              <tr><td className="px-3 py-1.5 text-slate-600 border-b border-slate-200">Taxable value</td><td className="px-3 py-1.5 text-right border-b border-slate-200 border-l border-slate-300 w-32">{money(invoice.taxable)}</td></tr>
+              <tr><td className="px-3 py-1.5 text-slate-600 border-b border-slate-200">CGST ({cgstPct}%)</td><td className="px-3 py-1.5 text-right border-b border-slate-200 border-l border-slate-300">{money(invoice.cgst)}</td></tr>
+              <tr><td className="px-3 py-1.5 text-slate-600 border-b border-slate-200">SGST ({cgstPct}%)</td><td className="px-3 py-1.5 text-right border-b border-slate-200 border-l border-slate-300">{money(invoice.sgst)}</td></tr>
+              <tr className="font-bold text-base bg-slate-50"><td className="px-3 py-2">Total</td><td className="px-3 py-2 text-right border-l border-slate-300">{money(invoice.total)}</td></tr>
+            </tbody>
+          </table>
         </div>
 
-        <div className="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-200">
-          {invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.'} This is a computer-generated invoice.
+        {/* Amount in words */}
+        <div className="px-3 py-2 border-t-2 border-slate-800 text-xs text-slate-700">
+          Amount in words: <span className="font-semibold text-slate-900">{inWords(invoice.total)} Rupees Only</span>
+        </div>
+
+        {/* Footer: note + signatory */}
+        <div className="flex justify-between items-end gap-4 p-3 border-t border-slate-300">
+          <div className="text-[11px] text-slate-400 max-w-[55%]">
+            {invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.'} This is a computer-generated invoice.
+          </div>
+          <div className="text-center shrink-0">
+            <div className="text-xs text-slate-700 mb-8">For {profile.name || 'Z Lab Design'}</div>
+            <div className="border-t border-slate-500 pt-1 text-[11px] text-slate-600 w-40">Authorized Signatory</div>
+          </div>
         </div>
       </div>
     </div>
