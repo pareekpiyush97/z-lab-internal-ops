@@ -853,14 +853,15 @@ function ensureInvoiceSchema(): Promise<void> {
         created_at timestamptz not null default now()
       )`);
       await query(`alter table invoices add column if not exists customer_gstin text`);
-      // Z Lab's official business/GST details. Set once while the GSTIN is
-      // still blank; if the owner edits them later (non-empty GSTIN) they are
-      // left untouched.
-      const gstinRow = await queryOne<{ value: string }>(`select value from business_settings where key = 'invoiceGstin'`);
-      if (!gstinRow || !gstinRow.value) {
+      // Z Lab's official business/GST details (multi-line address for a proper
+      // invoice header). Applied once via a version flag; owner edits later are
+      // preserved because the flag stays set.
+      const verRow = await queryOne<{ value: string }>(`select value from business_settings where key = 'invoiceProfileVer'`);
+      if (!verRow || verRow.value !== '3') {
         await setSetting('invoiceBusinessName', 'Z Lab Design');
-        await setSetting('invoiceAddress', '335, Shakti Khand-3, Indirapuram, Ghaziabad, Uttar Pradesh 201014, India');
+        await setSetting('invoiceAddress', '335, Shakti Khand-3\nIndirapuram, Ghaziabad\nUttar Pradesh 201014, India');
         await setSetting('invoiceGstin', '09AWZPT8563C1ZK');
+        await setSetting('invoiceProfileVer', '3');
       }
     })().catch((err) => {
       __invoiceReady = null;
@@ -945,6 +946,7 @@ export async function getInvoiceProfile(): Promise<InvoiceBusinessProfile> {
     address: s.invoiceAddress || '',
     gstin: s.invoiceGstin || '',
     phone: s.invoicePhone || '',
+    email: s.invoiceEmail || '',
   };
 }
 
@@ -954,6 +956,7 @@ export async function setInvoiceProfile(profile: InvoiceBusinessProfile): Promis
   await setSetting('invoiceAddress', profile.address);
   await setSetting('invoiceGstin', profile.gstin);
   await setSetting('invoicePhone', profile.phone);
+  await setSetting('invoiceEmail', profile.email);
 }
 
 export async function updateEmployeePay(id: string, payType: PayType, payRate: number): Promise<Employee | null> {

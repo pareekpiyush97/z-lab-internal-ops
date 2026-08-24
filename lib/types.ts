@@ -194,4 +194,5 @@ export interface InvoiceBusinessProfile {
   address: string;
   gstin: string;
   phone: string;
+  email: string;
 }

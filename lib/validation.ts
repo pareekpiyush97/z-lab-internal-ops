@@ -187,6 +187,7 @@ export const invoiceProfileSchema = z.object({
   address: z.string().trim().max(300),
   gstin: z.string().trim().max(20),
   phone: z.string().trim().max(20),
+  email: z.string().trim().max(120),
 });
 
 export const employeePaySchema = z.object({

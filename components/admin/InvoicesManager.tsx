@@ -132,8 +132,9 @@ export default function InvoicesManager({
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <input value={profForm.name} onChange={(e) => setProfForm((f) => ({ ...f, name: e.target.value }))} placeholder="Business name" className={dark} />
             <input value={profForm.gstin} onChange={(e) => setProfForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))} placeholder="GSTIN (e.g. 09ABCDE1234F1Z5)" className={dark} />
-            <input value={profForm.address} onChange={(e) => setProfForm((f) => ({ ...f, address: e.target.value }))} placeholder="Business address" className={`${dark} sm:col-span-2`} />
+            <textarea value={profForm.address} onChange={(e) => setProfForm((f) => ({ ...f, address: e.target.value }))} placeholder="Business address (line breaks allowed)" rows={3} className={`${dark} sm:col-span-2 resize-y`} />
             <input value={profForm.phone} onChange={(e) => setProfForm((f) => ({ ...f, phone: e.target.value }))} placeholder="Phone" className={dark} />
+            <input value={profForm.email} onChange={(e) => setProfForm((f) => ({ ...f, email: e.target.value }))} placeholder="Email" className={dark} />
             <div className="flex items-center gap-2">
               <button onClick={saveProfile} disabled={profSaving} className="text-sm font-semibold bg-accent hover:brightness-110 text-ink px-4 py-2 rounded-lg disabled:opacity-60">
                 {profSaving ? 'Saving…' : 'Save'}

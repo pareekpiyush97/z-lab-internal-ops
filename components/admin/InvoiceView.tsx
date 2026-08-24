@@ -65,7 +65,8 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
       let sy = y + 16;
       if (profile.address) { doc.text(profile.address, tx, sy, { maxWidth: 320 }); sy += 11; }
       doc.setFont('helvetica', 'bold').setTextColor(30).text('GSTIN ' + (profile.gstin || '-'), tx, sy); sy += 11;
-      if (profile.phone) { doc.setFont('helvetica', 'normal').setTextColor(80).text(profile.phone, tx, sy); sy += 11; }
+      if (profile.phone) { doc.setFont('helvetica', 'normal').setTextColor(80).text('Phone: ' + profile.phone, tx, sy); sy += 11; }
+      if (profile.email) { doc.setFont('helvetica', 'normal').setTextColor(80).text(profile.email, tx, sy); sy += 11; }
       doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(20).text('TAX INVOICE', W - M, y + 4, { align: 'right' });
       y = Math.max(sy, y + 40) + 6;
       doc.setDrawColor(160).setLineWidth(1).line(M, y, W - M, y);
@@ -131,7 +132,12 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
       row('Total', rs(invoice.total), true);
       y += 8;
       doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(90);
-      doc.text('Amount in words: ' + inWords(invoice.total) + ' Rupees Only', M, y); y += 16;
+      doc.text('Amount in words: ' + inWords(invoice.total) + ' Rupees Only', M, y); y += 24;
+      doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(60);
+      doc.text('For ' + (profile.name || 'Z Lab Design'), W - M, y, { align: 'right' });
+      doc.setDrawColor(150).line(W - M - 130, y + 34, W - M, y + 34);
+      doc.setFontSize(8).setTextColor(90).text('Authorized Signatory', W - M, y + 44, { align: 'right' });
+      y += 60;
       doc.setTextColor(150).setFontSize(7.5).text(
         (invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.') + ' This is a computer-generated invoice.',
         M, y
@@ -163,7 +169,8 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
               <div className="text-base font-bold text-slate-900">{profile.name || 'Z Lab Design'}</div>
               {profile.address && <div className="whitespace-pre-line">{profile.address}</div>}
               <div className="font-semibold text-slate-800">GSTIN {profile.gstin || '—'}</div>
-              {profile.phone && <div>{profile.phone}</div>}
+              {profile.phone && <div>Phone: {profile.phone}</div>}
+              {profile.email && <div>{profile.email}</div>}
             </div>
           </div>
           <div className="text-xl font-bold tracking-wide shrink-0">TAX INVOICE</div>
@@ -221,6 +228,14 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
           </div>
         </div>
         <div className="text-xs text-slate-600 mt-2">Amount in words: <span className="font-medium">{inWords(invoice.total)} Rupees Only</span></div>
+
+        <div className="flex justify-end mt-10">
+          <div className="text-center">
+            <div className="text-xs text-slate-600 mb-8">For {profile.name || 'Z Lab Design'}</div>
+            <div className="border-t border-slate-400 pt-1 text-[11px] text-slate-600 w-44">Authorized Signatory</div>
+          </div>
+        </div>
+
         <div className="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-200">
           {invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.'} This is a computer-generated invoice.
         </div>
