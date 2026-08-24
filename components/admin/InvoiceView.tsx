@@ -42,6 +42,7 @@ async function dataUrl(url: string): Promise<string | null> {
 
 export default function InvoiceView({ invoice, profile }: { invoice: Invoice; profile: InvoiceBusinessProfile }) {
   const cgstPct = invoice.gstRate / 2;
+  const dateStr = new Date(invoice.createdAt).toLocaleDateString('en-IN');
   const [downloading, setDownloading] = useState(false);
 
   const downloadPdf = async () => {
@@ -50,28 +51,49 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
       const { default: jsPDF } = await import('jspdf');
       const doc = new jsPDF({ unit: 'pt', format: 'a4' });
       const W = doc.internal.pageSize.getWidth();
-      const H = doc.internal.pageSize.getHeight();
       const M = 40;
-      let y = 54;
+      let y = 50;
 
-      // Header: TAX INVOICE + number/date
-      doc.setFont('helvetica', 'bold').setFontSize(18).setTextColor(20).text('TAX INVOICE', M, y);
-      doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(90);
-      doc.text('No: ' + invoice.invoiceNumber, W - M, y - 8, { align: 'right' });
-      doc.text('Date: ' + new Date(invoice.createdAt).toLocaleDateString('en-IN'), W - M, y + 4, { align: 'right' });
-      y += 18;
-      doc.setDrawColor(210).line(M, y, W - M, y);
-      y += 20;
+      // Seller (Z Lab) — top, with logo
+      const logo = await dataUrl('/zlab-logo-dark.png');
+      let tx = M;
+      if (logo) {
+        try { doc.addImage(logo, 'PNG', M, y - 6, 78, 29); tx = M + 90; } catch { /* ignore */ }
+      }
+      doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(20).text(profile.name || 'Z Lab Design', tx, y + 4);
+      doc.setFont('helvetica', 'normal').setFontSize(8.5).setTextColor(80);
+      let sy = y + 16;
+      if (profile.address) { doc.text(profile.address, tx, sy, { maxWidth: 320 }); sy += 11; }
+      doc.setFont('helvetica', 'bold').setTextColor(30).text('GSTIN ' + (profile.gstin || '-'), tx, sy); sy += 11;
+      if (profile.phone) { doc.setFont('helvetica', 'normal').setTextColor(80).text(profile.phone, tx, sy); sy += 11; }
+      doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(20).text('TAX INVOICE', W - M, y + 4, { align: 'right' });
+      y = Math.max(sy, y + 40) + 6;
+      doc.setDrawColor(160).setLineWidth(1).line(M, y, W - M, y);
+      doc.setLineWidth(0.5);
+      y += 16;
 
-      // Bill To (client) — top
-      doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(130).text('BILL TO', M, y);
-      y += 14;
-      doc.setFont('helvetica', 'bold').setFontSize(12).setTextColor(20).text(invoice.customerName, M, y);
-      y += 14;
+      // Invoice No / Date
+      doc.setFont('helvetica', 'normal').setFontSize(9.5).setTextColor(60);
+      doc.text('Invoice No.', M, y);
+      doc.setFont('helvetica', 'bold').setTextColor(20).text(': ' + invoice.invoiceNumber, M + 90, y);
+      y += 15;
+      doc.setFont('helvetica', 'normal').setTextColor(60).text('Invoice Date', M, y);
+      doc.setFont('helvetica', 'bold').setTextColor(20).text(': ' + dateStr, M + 90, y);
+      y += 12;
+      doc.setDrawColor(200).line(M, y, W - M, y);
+      y += 4;
+
+      // Bill To bar
+      doc.setFillColor(238, 240, 243).rect(M, y, W - 2 * M, 20, 'F');
+      doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(30).text('Bill To', M + 6, y + 14);
+      y += 34;
+
+      // Buyer
+      doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(20).text(invoice.customerName, M, y); y += 13;
       doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(80);
+      if (invoice.customerAddress) { doc.text(invoice.customerAddress, M, y, { maxWidth: 360 }); y += 12; }
       if (invoice.customerPhone) { doc.text(invoice.customerPhone, M, y); y += 12; }
-      if (invoice.customerAddress) { doc.text(invoice.customerAddress, M, y); y += 12; }
-      if (invoice.customerGstin) { doc.setFont('helvetica', 'bold').setTextColor(30).text('GSTIN: ' + invoice.customerGstin, M, y); y += 12; }
+      if (invoice.customerGstin) { doc.setFont('helvetica', 'bold').setTextColor(30).text('GSTIN ' + invoice.customerGstin, M, y); y += 12; }
       y += 12;
 
       // items
@@ -109,24 +131,10 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
       row('Total', rs(invoice.total), true);
       y += 8;
       doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(90);
-      doc.text('Amount in words: ' + inWords(invoice.total) + ' Rupees Only', M, y);
-
-      // Footer: Z Lab official details (bottom) with logo
-      const fy = H - 96;
-      doc.setDrawColor(210).line(M, fy, W - M, fy);
-      const logo = await dataUrl('/zlab-logo-dark.png');
-      let tx = M;
-      if (logo) {
-        try { doc.addImage(logo, 'PNG', M, fy + 12, 84, 31); tx = M + 96; } catch { /* ignore */ }
-      }
-      doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(20).text(profile.name || 'Z Lab Design', tx, fy + 22);
-      doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(90);
-      if (profile.address) doc.text(profile.address, tx, fy + 34, { maxWidth: W - tx - M });
-      doc.setFont('helvetica', 'bold').setTextColor(30).text('GSTIN: ' + (profile.gstin || '-') + (profile.phone ? '   Phone: ' + profile.phone : ''), tx, fy + 48);
-      doc.setFont('helvetica', 'normal').setFontSize(7).setTextColor(150).text(
-        (invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.') + ' Computer-generated invoice.',
-        M,
-        fy + 66
+      doc.text('Amount in words: ' + inWords(invoice.total) + ' Rupees Only', M, y); y += 16;
+      doc.setTextColor(150).setFontSize(7.5).text(
+        (invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.') + ' This is a computer-generated invoice.',
+        M, y
       );
 
       doc.save(`${invoice.invoiceNumber}.pdf`);
@@ -146,26 +154,46 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
       </div>
 
       <div className="invoice-sheet bg-white text-slate-900 rounded-xl border border-slate-200 shadow-sm max-w-3xl mx-auto p-8">
-        {/* Header */}
-        <div className="flex justify-between items-start border-b border-slate-200 pb-4 mb-5">
-          <div className="text-2xl font-bold tracking-wide">TAX INVOICE</div>
-          <div className="text-right">
-            <div className="text-xs text-slate-600">No: <span className="font-mono font-medium text-slate-800">{invoice.invoiceNumber}</span></div>
-            <div className="text-xs text-slate-600">Date: {new Date(invoice.createdAt).toLocaleDateString('en-IN')}</div>
+        {/* Seller (Z Lab) — top */}
+        <div className="flex justify-between items-start gap-4 pb-4 border-b-2 border-slate-400">
+          <div className="flex items-start gap-3 min-w-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/zlab-logo-dark.png" alt="Z Lab Design" className="h-11 w-auto shrink-0" />
+            <div className="text-xs text-slate-700 leading-relaxed min-w-0">
+              <div className="text-base font-bold text-slate-900">{profile.name || 'Z Lab Design'}</div>
+              {profile.address && <div className="whitespace-pre-line">{profile.address}</div>}
+              <div className="font-semibold text-slate-800">GSTIN {profile.gstin || '—'}</div>
+              {profile.phone && <div>{profile.phone}</div>}
+            </div>
+          </div>
+          <div className="text-xl font-bold tracking-wide shrink-0">TAX INVOICE</div>
+        </div>
+
+        {/* Invoice No / Date */}
+        <div className="border-b border-slate-300 text-sm">
+          <div className="flex py-2 border-b border-slate-100">
+            <span className="w-40 text-slate-600">Invoice No.</span>
+            <span className="font-semibold font-mono text-slate-900">: {invoice.invoiceNumber}</span>
+          </div>
+          <div className="flex py-2">
+            <span className="w-40 text-slate-600">Invoice Date</span>
+            <span className="font-semibold text-slate-900">: {dateStr}</span>
           </div>
         </div>
 
-        {/* Bill To (client) — top */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 mb-6">
-          <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">Bill To</div>
-          <div className="font-bold text-lg text-slate-900">{invoice.customerName}</div>
+        {/* Bill To bar */}
+        <div className="bg-slate-100 border-b border-slate-300 px-3 py-2 font-bold text-slate-800">Bill To</div>
+
+        {/* Buyer */}
+        <div className="py-3 border-b border-slate-200">
+          <div className="text-base font-bold text-slate-900">{invoice.customerName}</div>
+          {invoice.customerAddress && <div className="text-xs text-slate-600 whitespace-pre-line">{invoice.customerAddress}</div>}
           {invoice.customerPhone && <div className="text-xs text-slate-600">{invoice.customerPhone}</div>}
-          {invoice.customerAddress && <div className="text-xs text-slate-600">{invoice.customerAddress}</div>}
-          {invoice.customerGstin && <div className="text-xs text-slate-800 font-semibold mt-0.5">GSTIN: {invoice.customerGstin}</div>}
+          {invoice.customerGstin && <div className="text-xs text-slate-800 font-semibold mt-0.5">GSTIN {invoice.customerGstin}</div>}
         </div>
 
         {/* Items */}
-        <table className="w-full text-sm border border-slate-200 mb-4">
+        <table className="w-full text-sm border border-slate-200 mt-5 mb-4">
           <thead>
             <tr className="bg-slate-50 text-left text-xs text-slate-600">
               <th className="px-3 py-2 border-b border-slate-200 w-8">#</th>
@@ -193,18 +221,7 @@ export default function InvoiceView({ invoice, profile }: { invoice: Invoice; pr
           </div>
         </div>
         <div className="text-xs text-slate-600 mt-2">Amount in words: <span className="font-medium">{inWords(invoice.total)} Rupees Only</span></div>
-
-        {/* Z Lab official details — footer */}
-        <div className="mt-8 pt-4 border-t border-slate-200 flex items-start gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/zlab-logo-dark.png" alt="Z Lab Design" className="h-10 w-auto shrink-0" />
-          <div className="text-xs text-slate-600 leading-relaxed">
-            <div className="font-bold text-slate-900">{profile.name || 'Z Lab Design'}</div>
-            {profile.address && <div className="whitespace-pre-line">{profile.address}</div>}
-            <div className="font-semibold text-slate-800 mt-0.5">GSTIN: {profile.gstin || '—'}{profile.phone ? ` · ${profile.phone}` : ''}</div>
-          </div>
-        </div>
-        <div className="text-[11px] text-slate-400 mt-3">
+        <div className="text-[11px] text-slate-400 mt-4 pt-3 border-t border-slate-200">
           {invoice.gstInclusive ? 'Prices are inclusive of GST.' : 'GST added on the taxable value.'} This is a computer-generated invoice.
         </div>
       </div>
