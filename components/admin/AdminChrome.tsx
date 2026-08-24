@@ -44,8 +44,9 @@ export default function AdminChrome({
   const navBody = (
     <>
       <div className="mb-8">
-        <div className="text-xs tracking-[0.2em] text-paperdim uppercase font-mono">TechPlus OS</div>
-        <div className="text-sm text-paper mt-1 font-semibold">Z Lab Design</div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/zlab-logo-light.png" alt="Z Lab Design" className="h-9 w-auto mb-2" />
+        <div className="text-[10px] tracking-[0.2em] text-paperdim uppercase font-mono">TechPlus OS</div>
       </div>
       <nav className="flex flex-col gap-1">
         {nav.map((item) => {
@@ -82,10 +83,8 @@ export default function AdminChrome({
     <div className="min-h-screen md:flex bg-ink text-paper font-inter">
       {/* Mobile top bar (hidden on desktop) */}
       <header className="no-print md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-line bg-panel px-4 py-3">
-        <div>
-          <div className="text-[10px] tracking-[0.2em] text-paperdim uppercase font-mono">TechPlus OS</div>
-          <div className="text-sm text-paper font-semibold leading-tight">Z Lab Design</div>
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/zlab-logo-light.png" alt="Z Lab Design" className="h-7 w-auto" />
         <button
           onClick={() => setMenuOpen(true)}
           aria-label="Open menu"

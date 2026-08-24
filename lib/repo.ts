@@ -853,13 +853,14 @@ function ensureInvoiceSchema(): Promise<void> {
         created_at timestamptz not null default now()
       )`);
       await query(`alter table invoices add column if not exists customer_gstin text`);
-      // Seed a starter business profile (owner fills the GSTIN).
-      const existing = await queryOne<{ value: string }>(`select value from business_settings where key = 'invoiceBusinessName'`);
-      if (!existing) {
+      // Z Lab's official business/GST details. Set once while the GSTIN is
+      // still blank; if the owner edits them later (non-empty GSTIN) they are
+      // left untouched.
+      const gstinRow = await queryOne<{ value: string }>(`select value from business_settings where key = 'invoiceGstin'`);
+      if (!gstinRow || !gstinRow.value) {
         await setSetting('invoiceBusinessName', 'Z Lab Design');
-        await setSetting('invoiceAddress', 'Indirapuram, Ghaziabad, Uttar Pradesh');
-        await setSetting('invoiceGstin', '');
-        await setSetting('invoicePhone', '');
+        await setSetting('invoiceAddress', '335, Shakti Khand-3, Indirapuram, Ghaziabad, Uttar Pradesh 201014, India');
+        await setSetting('invoiceGstin', '09AWZPT8563C1ZK');
       }
     })().catch((err) => {
       __invoiceReady = null;
