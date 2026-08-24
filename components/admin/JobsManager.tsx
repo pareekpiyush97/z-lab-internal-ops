@@ -50,6 +50,7 @@ export default function JobsManager({ initialJobs }: { initialJobs: Job[] }) {
   const [jobs, setJobs] = useState(initialJobs);
   const [search, setSearch] = useState('');
   const [intakeOpen, setIntakeOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
   const [intake, setIntake] = useState<IntakeForm>(EMPTY_INTAKE);
   const [intakeError, setIntakeError] = useState('');
   const [intakeSaving, setIntakeSaving] = useState(false);
@@ -238,15 +239,48 @@ export default function JobsManager({ initialJobs }: { initialJobs: Job[] }) {
         ))}
       </div>
 
-      {/* Add car */}
-      <div className="mb-4">
+      {/* Add car + Car Services */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <button
           onClick={() => setIntakeOpen((v) => !v)}
           className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm hover:shadow transition-all"
         >
           {intakeOpen ? 'Close' : '+ Add Car'}
         </button>
+        <button
+          onClick={() => setServicesOpen((v) => !v)}
+          className="border border-slate-300 hover:border-slate-400 text-slate-700 hover:bg-slate-50 text-sm font-medium px-4 py-2 rounded-lg transition-all"
+        >
+          {servicesOpen ? 'Close' : 'Car Services'}
+        </button>
       </div>
+
+      {servicesOpen && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4 mb-6 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-slate-800">Car services we offer</h3>
+            <span className="text-xs text-slate-400">{JOB_SERVICES.length} services</span>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {JOB_CATEGORIES.map((cat) => (
+              <div key={cat.label} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                <div className="flex items-center gap-1.5 mb-2 text-slate-700">
+                  <JobIcon name={cat.icon} className="w-4 h-4 text-indigo-600" />
+                  <span className="text-xs font-semibold uppercase tracking-wide">{cat.label}</span>
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {cat.services.map((s) => (
+                    <li key={s} className="text-sm text-slate-700 flex gap-1.5">
+                      <span className="text-indigo-400">•</span> {s}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-slate-400 mt-3">Reference list only. Job add karte waqt yehi services checkboxes mein aati hain.</p>
+        </div>
+      )}
 
       {intakeOpen && (
         <form onSubmit={submitIntake} className="rounded-xl border border-slate-200 bg-white p-4 mb-6 shadow-sm">
