@@ -800,6 +800,7 @@ function mapInvoice(row: any): Invoice {
     customerName: row.customer_name,
     customerPhone: row.customer_phone,
     customerAddress: row.customer_address,
+    customerGstin: row.customer_gstin,
     gstRate: row.gst_rate,
     gstInclusive: row.gst_inclusive,
     items: row.items ?? [],
@@ -832,6 +833,7 @@ function ensureInvoiceSchema(): Promise<void> {
         total integer not null default 0,
         created_at timestamptz not null default now()
       )`);
+      await query(`alter table invoices add column if not exists customer_gstin text`);
       // Seed a starter business profile (owner fills the GSTIN).
       const existing = await queryOne<{ value: string }>(`select value from business_settings where key = 'invoiceBusinessName'`);
       if (!existing) {
@@ -885,6 +887,7 @@ export async function createInvoice(input: {
   customerName: string;
   customerPhone?: string | null;
   customerAddress?: string | null;
+  customerGstin?: string | null;
   gstRate: number;
   gstInclusive: boolean;
   items: InvoiceItem[];
@@ -893,14 +896,15 @@ export async function createInvoice(input: {
   const items = input.items.map((i) => ({ description: i.description.trim(), amount: Math.round(Number(i.amount) || 0) }));
   const { taxable, cgst, sgst, total } = computeGst(items, input.gstRate, input.gstInclusive);
   const row = await queryOne(
-    `insert into invoices (job_id, customer_name, customer_phone, customer_address, gst_rate, gst_inclusive, items, taxable, cgst, sgst, total)
-     values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11)
+    `insert into invoices (job_id, customer_name, customer_phone, customer_address, customer_gstin, gst_rate, gst_inclusive, items, taxable, cgst, sgst, total)
+     values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12)
      returning *`,
     [
       input.jobId ?? null,
       input.customerName.trim(),
       input.customerPhone?.trim() || null,
       input.customerAddress?.trim() || null,
+      input.customerGstin?.trim()?.toUpperCase() || null,
       input.gstRate,
       input.gstInclusive,
       JSON.stringify(items),

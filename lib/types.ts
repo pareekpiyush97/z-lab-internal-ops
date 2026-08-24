@@ -164,6 +164,7 @@ export interface Invoice {
   customerName: string;
   customerPhone: string | null;
   customerAddress: string | null;
+  customerGstin: string | null;
   gstRate: number; // percent: 5 | 12 | 18 | 28
   gstInclusive: boolean; // true = entered amounts already include GST
   items: InvoiceItem[];

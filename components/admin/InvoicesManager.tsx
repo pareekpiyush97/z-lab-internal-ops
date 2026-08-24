@@ -38,7 +38,7 @@ export default function InvoicesManager({
   const [profSaving, setProfSaving] = useState(false);
 
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ customerName: '', customerPhone: '', customerAddress: '', gstRate: 18, gstInclusive: true, jobId: '' });
+  const [form, setForm] = useState({ customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
   const [items, setItems] = useState<{ description: string; amount: string }[]>([{ description: '', amount: '' }]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -77,6 +77,7 @@ export default function InvoicesManager({
           customerName: form.customerName.trim(),
           customerPhone: form.customerPhone.trim() || null,
           customerAddress: form.customerAddress.trim() || null,
+          customerGstin: form.customerGstin.trim() || null,
           gstRate: form.gstRate,
           gstInclusive: form.gstInclusive,
           items: cleanItems,
@@ -85,7 +86,7 @@ export default function InvoicesManager({
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setErr(body.error || 'Could not create invoice.'); return; }
       setInvoices((p) => [body.invoice as Invoice, ...p]);
-      setForm({ customerName: '', customerPhone: '', customerAddress: '', gstRate: 18, gstInclusive: true, jobId: '' });
+      setForm({ customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
       setItems([{ description: '', amount: '' }]);
       setOpen(false);
     } finally { setSaving(false); }
@@ -164,10 +165,11 @@ export default function InvoicesManager({
             </div>
           )}
 
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             <input value={form.customerName} onChange={(e) => setForm((f) => ({ ...f, customerName: e.target.value }))} placeholder="Customer name" className={dark} />
             <input value={form.customerPhone} onChange={(e) => setForm((f) => ({ ...f, customerPhone: e.target.value }))} placeholder="Phone (optional)" className={dark} />
             <input value={form.customerAddress} onChange={(e) => setForm((f) => ({ ...f, customerAddress: e.target.value }))} placeholder="Address (optional)" className={dark} />
+            <input value={form.customerGstin} onChange={(e) => setForm((f) => ({ ...f, customerGstin: e.target.value.toUpperCase() }))} placeholder="Customer GSTIN (optional, for B2B)" className={dark} />
           </div>
 
           {/* Line items */}
