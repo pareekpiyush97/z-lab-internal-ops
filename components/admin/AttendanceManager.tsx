@@ -178,10 +178,10 @@ export default function AttendanceManager({
           <thead>
             <tr className="text-left text-xs text-slate-600 border-b border-slate-200">
               <th className="px-4 py-2.5 font-medium">Employee</th>
+              <th className="px-4 py-2.5 font-medium">Mark</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
               <th className="px-4 py-2.5 font-medium">In</th>
               <th className="px-4 py-2.5 font-medium">Out</th>
-              <th className="px-4 py-2.5 font-medium">Mark</th>
             </tr>
           </thead>
           <tbody>
@@ -206,30 +206,9 @@ export default function AttendanceManager({
                       </button>
                     )}
                   </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLES[status]}`}>
-                      {STATUS_LABELS[status]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-700">{r?.checkIn || '—'}</td>
-                  <td className="px-4 py-3 text-slate-700">{r?.checkOut || '—'}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     {!editing ? (
                       <div className="flex items-center gap-1.5">
-                        <button
-                          disabled={busyId === emp.id || !!r?.checkIn}
-                          onClick={() => mark(emp.id, 'checkin')}
-                          className="text-xs bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white px-2.5 py-1 rounded-md transition-colors"
-                        >
-                          In
-                        </button>
-                        <button
-                          disabled={busyId === emp.id || !r?.checkIn || !!r?.checkOut}
-                          onClick={() => mark(emp.id, 'checkout')}
-                          className="text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white px-2.5 py-1 rounded-md transition-colors"
-                        >
-                          Out
-                        </button>
                         <button
                           disabled={busyId === emp.id}
                           onClick={() => mark(emp.id, 'present')}
@@ -257,6 +236,20 @@ export default function AttendanceManager({
                           className="text-xs border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 px-2.5 py-1 rounded-md transition-colors"
                         >
                           Leave
+                        </button>
+                        <button
+                          disabled={busyId === emp.id || !!r?.checkIn}
+                          onClick={() => mark(emp.id, 'checkin')}
+                          className="text-xs bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white px-2.5 py-1 rounded-md transition-colors"
+                        >
+                          In
+                        </button>
+                        <button
+                          disabled={busyId === emp.id || !r?.checkIn || !!r?.checkOut}
+                          onClick={() => mark(emp.id, 'checkout')}
+                          className="text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white px-2.5 py-1 rounded-md transition-colors"
+                        >
+                          Out
                         </button>
                         {isOwner && (
                           <button onClick={() => openEdit(emp.id)} className="text-xs text-slate-500 hover:text-blue-600 underline ml-1">
@@ -297,6 +290,13 @@ export default function AttendanceManager({
                       </div>
                     )}
                   </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLES[status]}`}>
+                      {STATUS_LABELS[status]}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-700">{r?.checkIn || '—'}</td>
+                  <td className="px-4 py-3 text-slate-700">{r?.checkOut || '—'}</td>
                 </tr>
               );
             })}
