@@ -60,7 +60,7 @@ export default function AttendanceManager({
     });
   };
 
-  const mark = async (empId: string, action: 'checkin' | 'checkout' | 'half_day' | 'leave') => {
+  const mark = async (empId: string, action: 'checkin' | 'checkout' | 'half_day' | 'leave' | 'present' | 'absent') => {
     setBusyId(empId);
     try {
       const res = await adminFetch('/api/admin/attendance', {
@@ -229,6 +229,20 @@ export default function AttendanceManager({
                           className="text-xs bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white px-2.5 py-1 rounded-md transition-colors"
                         >
                           Out
+                        </button>
+                        <button
+                          disabled={busyId === emp.id}
+                          onClick={() => mark(emp.id, 'present')}
+                          className="text-xs border border-emerald-300 text-emerald-700 hover:bg-emerald-50 disabled:opacity-40 px-2.5 py-1 rounded-md transition-colors"
+                        >
+                          Present
+                        </button>
+                        <button
+                          disabled={busyId === emp.id}
+                          onClick={() => mark(emp.id, 'absent')}
+                          className="text-xs border border-slate-300 text-slate-600 hover:bg-slate-50 disabled:opacity-40 px-2.5 py-1 rounded-md transition-colors"
+                        >
+                          Absent
                         </button>
                         <button
                           disabled={busyId === emp.id}

@@ -154,7 +154,7 @@ export const employeeCreateSchema = z.object({
 export const attendanceMarkSchema = z.object({
   employeeId: z.string().uuid(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Bad date'),
-  action: z.enum(['checkin', 'checkout', 'half_day', 'leave']),
+  action: z.enum(['checkin', 'checkout', 'half_day', 'leave', 'present', 'absent']),
 });
 
 export const attendanceEditSchema = z.object({

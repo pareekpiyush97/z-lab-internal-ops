@@ -741,15 +741,23 @@ export async function getAttendanceForDate(date: string): Promise<AttendanceReco
 export async function markAttendance(
   employeeId: string,
   date: string,
-  action: 'checkin' | 'checkout' | 'half_day' | 'leave'
-): Promise<AttendanceRecord> {
+  action: 'checkin' | 'checkout' | 'half_day' | 'leave' | 'present' | 'absent'
+): Promise<AttendanceRecord | null> {
   await ensureAttendanceSchema();
+  // Marking absent removes the day's record (absent = no record); keeps the
+  // summary's absent count correct.
+  if (action === 'absent') {
+    await query('delete from attendance where employee_id=$1 and date=$2', [employeeId, date]);
+    return null;
+  }
   await query(
     `insert into attendance (employee_id, date) values ($1,$2) on conflict (employee_id, date) do nothing`,
     [employeeId, date]
   );
   const t = nowIstHHMM();
-  if (action === 'checkin') {
+  if (action === 'present') {
+    await query(`update attendance set status='present', updated_at = now() where employee_id=$1 and date=$2`, [employeeId, date]);
+  } else if (action === 'checkin') {
     await query(
       `update attendance set status='present', check_in = coalesce(check_in, $3), updated_at = now() where employee_id=$1 and date=$2`,
       [employeeId, date, t]
@@ -765,7 +773,7 @@ export async function markAttendance(
     await query(`update attendance set status='leave', check_in=null, check_out=null, updated_at = now() where employee_id=$1 and date=$2`, [employeeId, date]);
   }
   const row = await queryOne('select * from attendance where employee_id=$1 and date=$2', [employeeId, date]);
-  return mapAttendance(row);
+  return row ? mapAttendance(row) : null;
 }
 
 // Owner-only full override / correction. Clearing a day (absent + no times)
