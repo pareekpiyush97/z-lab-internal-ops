@@ -198,7 +198,7 @@ export default function AttendanceManager({
               const editing = editingId === emp.id;
               return (
                 <tr key={emp.id} className="border-b border-slate-100 last:border-0 align-top">
-                  <td className="px-4 py-3 font-medium text-slate-800">
+                  <td className="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">
                     {emp.name}
                     {isOwner && (
                       <button onClick={() => removeEmployee(emp)} className="ml-2 text-[11px] text-red-500 hover:text-red-600">
@@ -213,9 +213,9 @@ export default function AttendanceManager({
                   </td>
                   <td className="px-4 py-3 text-slate-700">{r?.checkIn || '—'}</td>
                   <td className="px-4 py-3 text-slate-700">{r?.checkOut || '—'}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     {!editing ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex items-center gap-1.5">
                         <button
                           disabled={busyId === emp.id || !!r?.checkIn}
                           onClick={() => mark(emp.id, 'checkin')}
@@ -265,7 +265,7 @@ export default function AttendanceManager({
                         )}
                       </div>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <select
                           value={editForm.status}
                           onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value as AttendanceStatus }))}

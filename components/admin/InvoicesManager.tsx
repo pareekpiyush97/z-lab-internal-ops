@@ -38,7 +38,7 @@ export default function InvoicesManager({
   const [profSaving, setProfSaving] = useState(false);
 
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
+  const [form, setForm] = useState({ invoiceNumber: '', customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
   const [items, setItems] = useState<{ description: string; amount: string }[]>([{ description: '', amount: '' }]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -73,6 +73,7 @@ export default function InvoicesManager({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          invoiceNumber: form.invoiceNumber.trim() || null,
           jobId: form.jobId || null,
           customerName: form.customerName.trim(),
           customerPhone: form.customerPhone.trim() || null,
@@ -86,10 +87,25 @@ export default function InvoicesManager({
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setErr(body.error || 'Could not create invoice.'); return; }
       setInvoices((p) => [body.invoice as Invoice, ...p]);
-      setForm({ customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
+      setForm({ invoiceNumber: '', customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
       setItems([{ description: '', amount: '' }]);
       setOpen(false);
     } finally { setSaving(false); }
+  };
+
+  const changeNumber = async (inv: Invoice) => {
+    const next = window.prompt('Change invoice number:', inv.invoiceNumber);
+    if (next === null) return;
+    const num = next.trim();
+    if (!num || num === inv.invoiceNumber) return;
+    const res = await adminFetch(`/api/admin/invoices/${inv.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invoiceNumber: num }),
+    });
+    const b = await res.json().catch(() => ({}));
+    if (res.ok) setInvoices((p) => p.map((x) => (x.id === inv.id ? (b.invoice as Invoice) : x)));
+    else alert(b.error || 'Could not change number.');
   };
 
   const saveProfile = async () => {
@@ -165,6 +181,11 @@ export default function InvoicesManager({
               </select>
             </div>
           )}
+
+          <div>
+            <label className="block text-xs font-medium text-paperdim mb-1">Invoice number (optional — blank = auto INV-000X)</label>
+            <input value={form.invoiceNumber} onChange={(e) => setForm((f) => ({ ...f, invoiceNumber: e.target.value }))} placeholder="e.g. A/2026-27/001" className={dark} />
+          </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
             <input value={form.customerName} onChange={(e) => setForm((f) => ({ ...f, customerName: e.target.value }))} placeholder="Customer name" className={dark} />
@@ -245,7 +266,8 @@ export default function InvoicesManager({
                 <td className="px-4 py-2.5 text-slate-600">{inv.gstRate}%</td>
                 <td className="px-4 py-2.5 font-semibold text-slate-800">{money(inv.total)}</td>
                 <td className="px-4 py-2.5 text-slate-500 text-xs">{new Date(inv.createdAt).toLocaleDateString('en-IN')}</td>
-                <td className="px-4 py-2.5 text-right">
+                <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                  <button onClick={() => changeNumber(inv)} className="text-xs text-slate-500 hover:text-slate-800 mr-3">Change №</button>
                   <Link href={`/admin/invoices/${inv.id}`} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">View / Print</Link>
                 </td>
               </tr>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { invoiceCreateSchema } from '@/lib/validation';
-import { listInvoices, createInvoice } from '@/lib/repo';
+import { listInvoices, createInvoice, DuplicateInvoiceNumberError } from '@/lib/repo';
 
 export async function GET() {
   const invoices = await listInvoices();
@@ -18,7 +18,9 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.errors[0]?.message || 'Invalid input.' }, { status: 400 });
   }
+  try {
   const invoice = await createInvoice({
+    invoiceNumber: parsed.data.invoiceNumber ?? null,
     jobId: parsed.data.jobId ?? null,
     customerName: parsed.data.customerName,
     customerPhone: parsed.data.customerPhone ?? null,
@@ -28,4 +30,10 @@ export async function POST(request: NextRequest) {
     items: parsed.data.items,
   });
   return NextResponse.json({ invoice }, { status: 201 });
+  } catch (err) {
+    if (err instanceof DuplicateInvoiceNumberError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
+    throw err;
+  }
 }

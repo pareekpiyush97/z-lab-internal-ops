@@ -903,7 +903,19 @@ export async function getInvoice(id: string): Promise<Invoice | null> {
   return row ? mapInvoice(row) : null;
 }
 
+export class DuplicateInvoiceNumberError extends Error {}
+
+export async function updateInvoiceNumber(id: string, invoiceNumber: string): Promise<Invoice | null> {
+  await ensureInvoiceSchema();
+  const trimmed = invoiceNumber.trim();
+  const dup = await queryOne('select id from invoices where lower(invoice_number) = lower($1) and id != $2', [trimmed, id]);
+  if (dup) throw new DuplicateInvoiceNumberError(`Invoice number "${trimmed}" already exists.`);
+  const row = await queryOne('update invoices set invoice_number = $1 where id = $2 returning *', [trimmed, id]);
+  return row ? mapInvoice(row) : null;
+}
+
 export async function createInvoice(input: {
+  invoiceNumber?: string | null;
   jobId?: string | null;
   customerName: string;
   customerPhone?: string | null;
@@ -916,25 +928,32 @@ export async function createInvoice(input: {
   await ensureInvoiceSchema();
   const items = input.items.map((i) => ({ description: i.description.trim(), amount: Math.round(Number(i.amount) || 0) }));
   const { taxable, cgst, sgst, total } = computeGst(items, input.gstRate, input.gstInclusive);
-  const row = await queryOne(
-    `insert into invoices (job_id, customer_name, customer_phone, customer_address, customer_gstin, gst_rate, gst_inclusive, items, taxable, cgst, sgst, total)
-     values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12)
-     returning *`,
-    [
-      input.jobId ?? null,
-      input.customerName.trim(),
-      input.customerPhone?.trim() || null,
-      input.customerAddress?.trim() || null,
-      input.customerGstin?.trim()?.toUpperCase() || null,
-      input.gstRate,
-      input.gstInclusive,
-      JSON.stringify(items),
-      taxable,
-      cgst,
-      sgst,
-      total,
-    ]
-  );
+  const custom = input.invoiceNumber?.trim();
+  if (custom) {
+    const dup = await queryOne('select id from invoices where lower(invoice_number) = lower($1)', [custom]);
+    if (dup) throw new DuplicateInvoiceNumberError(`Invoice number "${custom}" already exists.`);
+  }
+  const cols = ['job_id', 'customer_name', 'customer_phone', 'customer_address', 'customer_gstin', 'gst_rate', 'gst_inclusive', 'items', 'taxable', 'cgst', 'sgst', 'total'];
+  const vals: unknown[] = [
+    input.jobId ?? null,
+    input.customerName.trim(),
+    input.customerPhone?.trim() || null,
+    input.customerAddress?.trim() || null,
+    input.customerGstin?.trim()?.toUpperCase() || null,
+    input.gstRate,
+    input.gstInclusive,
+    JSON.stringify(items),
+    taxable,
+    cgst,
+    sgst,
+    total,
+  ];
+  if (custom) {
+    cols.unshift('invoice_number');
+    vals.unshift(custom);
+  }
+  const ph = vals.map((_, i) => (cols[i] === 'items' ? `$${i + 1}::jsonb` : `$${i + 1}`)).join(',');
+  const row = await queryOne(`insert into invoices (${cols.join(',')}) values (${ph}) returning *`, vals);
   return mapInvoice(row);
 }
 

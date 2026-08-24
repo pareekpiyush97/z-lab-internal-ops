@@ -171,7 +171,12 @@ export const invoiceItemSchema = z.object({
   amount: z.number().int().min(0).max(100_000_000),
 });
 
+export const invoiceNumberSchema = z.object({
+  invoiceNumber: z.string().trim().min(1, 'Enter an invoice number').max(40),
+});
+
 export const invoiceCreateSchema = z.object({
+  invoiceNumber: z.string().trim().max(40).optional().nullable(),
   jobId: z.string().uuid().optional().nullable(),
   customerName: z.string().trim().min(1, 'Customer name is required').max(120),
   customerPhone: z.string().trim().max(20).optional().nullable(),
