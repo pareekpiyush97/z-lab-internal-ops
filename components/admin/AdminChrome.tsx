@@ -17,7 +17,6 @@ const OWNER_NAV = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/pnl', label: 'P&L' },
   { href: '/admin/services', label: 'Services' },
-  { href: '/admin/gallery', label: 'Gallery' },
   { href: '/admin/settings', label: 'Settings' },
 ];
 
