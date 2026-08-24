@@ -150,3 +150,33 @@ export interface AttendanceRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------------- GST Invoices ----------------
+export interface InvoiceItem {
+  description: string;
+  amount: number; // rupees
+}
+
+export interface Invoice {
+  id: string;
+  invoiceNumber: string;
+  jobId: string | null;
+  customerName: string;
+  customerPhone: string | null;
+  customerAddress: string | null;
+  gstRate: number; // percent: 5 | 12 | 18 | 28
+  gstInclusive: boolean; // true = entered amounts already include GST
+  items: InvoiceItem[];
+  taxable: number; // taxable value (pre-GST)
+  cgst: number;
+  sgst: number;
+  total: number;
+  createdAt: string;
+}
+
+export interface InvoiceBusinessProfile {
+  name: string;
+  address: string;
+  gstin: string;
+  phone: string;
+}

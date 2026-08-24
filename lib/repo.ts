@@ -16,6 +16,9 @@ import type {
   Employee,
   AttendanceRecord,
   AttendanceStatus,
+  Invoice,
+  InvoiceItem,
+  InvoiceBusinessProfile,
 } from './types';
 
 // Thin, explicit data-access layer over Postgres. Every query below is
@@ -786,4 +789,145 @@ export async function editAttendance(
   );
   const row = await queryOne('select * from attendance where employee_id=$1 and date=$2', [employeeId, date]);
   return row ? mapAttendance(row) : null;
+}
+
+// ---------------- GST Invoices ----------------
+function mapInvoice(row: any): Invoice {
+  return {
+    id: row.id,
+    invoiceNumber: row.invoice_number,
+    jobId: row.job_id,
+    customerName: row.customer_name,
+    customerPhone: row.customer_phone,
+    customerAddress: row.customer_address,
+    gstRate: row.gst_rate,
+    gstInclusive: row.gst_inclusive,
+    items: row.items ?? [],
+    taxable: row.taxable,
+    cgst: row.cgst,
+    sgst: row.sgst,
+    total: row.total,
+    createdAt: iso(row.created_at),
+  };
+}
+
+let __invoiceReady: Promise<void> | null = null;
+function ensureInvoiceSchema(): Promise<void> {
+  if (!__invoiceReady) {
+    __invoiceReady = (async () => {
+      await query(`create sequence if not exists invoices_number_seq start 1`);
+      await query(`create table if not exists invoices (
+        id uuid primary key default gen_random_uuid(),
+        invoice_number text unique not null default ('INV-' || lpad(nextval('invoices_number_seq')::text, 4, '0')),
+        job_id uuid,
+        customer_name text not null,
+        customer_phone text,
+        customer_address text,
+        gst_rate integer not null default 18,
+        gst_inclusive boolean not null default true,
+        items jsonb not null default '[]'::jsonb,
+        taxable integer not null default 0,
+        cgst integer not null default 0,
+        sgst integer not null default 0,
+        total integer not null default 0,
+        created_at timestamptz not null default now()
+      )`);
+      // Seed a starter business profile (owner fills the GSTIN).
+      const existing = await queryOne<{ value: string }>(`select value from business_settings where key = 'invoiceBusinessName'`);
+      if (!existing) {
+        await setSetting('invoiceBusinessName', 'Z Lab Design');
+        await setSetting('invoiceAddress', 'Indirapuram, Ghaziabad, Uttar Pradesh');
+        await setSetting('invoiceGstin', '');
+        await setSetting('invoicePhone', '');
+      }
+    })().catch((err) => {
+      __invoiceReady = null;
+      throw err;
+    });
+  }
+  return __invoiceReady;
+}
+
+// GST split (intra-state CGST + SGST). Amounts in whole rupees.
+function computeGst(items: InvoiceItem[], gstRate: number, gstInclusive: boolean) {
+  const gross = items.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+  let taxable: number;
+  let tax: number;
+  if (gstRate === 0) {
+    taxable = gross;
+    tax = 0;
+  } else if (gstInclusive) {
+    taxable = Math.round((gross * 100) / (100 + gstRate));
+    tax = gross - taxable;
+  } else {
+    taxable = gross;
+    tax = Math.round((gross * gstRate) / 100);
+  }
+  const cgst = Math.round(tax / 2);
+  const sgst = tax - cgst;
+  return { taxable, cgst, sgst, total: taxable + cgst + sgst };
+}
+
+export async function listInvoices(): Promise<Invoice[]> {
+  await ensureInvoiceSchema();
+  const rows = await query('select * from invoices order by created_at desc');
+  return rows.map(mapInvoice);
+}
+
+export async function getInvoice(id: string): Promise<Invoice | null> {
+  await ensureInvoiceSchema();
+  const row = await queryOne('select * from invoices where id = $1', [id]);
+  return row ? mapInvoice(row) : null;
+}
+
+export async function createInvoice(input: {
+  jobId?: string | null;
+  customerName: string;
+  customerPhone?: string | null;
+  customerAddress?: string | null;
+  gstRate: number;
+  gstInclusive: boolean;
+  items: InvoiceItem[];
+}): Promise<Invoice> {
+  await ensureInvoiceSchema();
+  const items = input.items.map((i) => ({ description: i.description.trim(), amount: Math.round(Number(i.amount) || 0) }));
+  const { taxable, cgst, sgst, total } = computeGst(items, input.gstRate, input.gstInclusive);
+  const row = await queryOne(
+    `insert into invoices (job_id, customer_name, customer_phone, customer_address, gst_rate, gst_inclusive, items, taxable, cgst, sgst, total)
+     values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11)
+     returning *`,
+    [
+      input.jobId ?? null,
+      input.customerName.trim(),
+      input.customerPhone?.trim() || null,
+      input.customerAddress?.trim() || null,
+      input.gstRate,
+      input.gstInclusive,
+      JSON.stringify(items),
+      taxable,
+      cgst,
+      sgst,
+      total,
+    ]
+  );
+  return mapInvoice(row);
+}
+
+export async function getInvoiceProfile(): Promise<InvoiceBusinessProfile> {
+  await ensureInvoiceSchema();
+  const s = await getAllSettings();
+  return {
+    name: s.invoiceBusinessName || 'Z Lab Design',
+    address: s.invoiceAddress || '',
+    gstin: s.invoiceGstin || '',
+    phone: s.invoicePhone || '',
+  };
+}
+
+export async function setInvoiceProfile(profile: InvoiceBusinessProfile): Promise<void> {
+  await ensureInvoiceSchema();
+  await setSetting('invoiceBusinessName', profile.name);
+  await setSetting('invoiceAddress', profile.address);
+  await setSetting('invoiceGstin', profile.gstin);
+  await setSetting('invoicePhone', profile.phone);
 }

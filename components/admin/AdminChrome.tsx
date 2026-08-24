@@ -10,6 +10,7 @@ const STAFF_NAV = [
   { href: '/admin/stock', label: 'Stock & Logistics' },
   { href: '/admin/history', label: 'Service History' },
   { href: '/admin/attendance', label: 'Attendance' },
+  { href: '/admin/invoices', label: 'GST Invoices' },
   { href: '/admin/reminders', label: 'Reminders' },
 ];
 
@@ -79,7 +80,7 @@ export default function AdminChrome({
   return (
     <div className="min-h-screen md:flex bg-ink text-paper font-inter">
       {/* Mobile top bar (hidden on desktop) */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-line bg-panel px-4 py-3">
+      <header className="no-print md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-line bg-panel px-4 py-3">
         <div>
           <div className="text-[10px] tracking-[0.2em] text-paperdim uppercase font-mono">TechPlus OS</div>
           <div className="text-sm text-paper font-semibold leading-tight">Z Lab Design</div>
@@ -96,7 +97,7 @@ export default function AdminChrome({
       </header>
 
       {/* Desktop sidebar (hidden on mobile) */}
-      <aside className="hidden md:flex w-60 shrink-0 border-r border-line bg-panel p-6 flex-col gap-1">
+      <aside className="no-print hidden md:flex w-60 shrink-0 border-r border-line bg-panel p-6 flex-col gap-1">
         {navBody}
       </aside>
 

@@ -366,3 +366,10 @@ html.js .hl span{transform:translateY(110%); animation:heroline 1s cubic-bezier(
 .modal-overlay.open .modal-right > *:nth-child(5){transition-delay:.32s;}
 .modal-overlay.open .modal-right > *:nth-child(6){transition-delay:.38s;}
 .modal-overlay.open .modal-right > *:nth-child(7){transition-delay:.44s;}
+
+/* GST invoice printing */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+  .invoice-sheet { border: none !important; box-shadow: none !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+}

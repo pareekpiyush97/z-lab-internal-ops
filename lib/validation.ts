@@ -164,3 +164,26 @@ export const attendanceEditSchema = z.object({
   checkIn: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
   checkOut: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
 });
+
+// ---------------- GST Invoices ----------------
+export const invoiceItemSchema = z.object({
+  description: z.string().trim().min(1).max(160),
+  amount: z.number().int().min(0).max(100_000_000),
+});
+
+export const invoiceCreateSchema = z.object({
+  jobId: z.string().uuid().optional().nullable(),
+  customerName: z.string().trim().min(1, 'Customer name is required').max(120),
+  customerPhone: z.string().trim().max(20).optional().nullable(),
+  customerAddress: z.string().trim().max(300).optional().nullable(),
+  gstRate: z.number().int().refine((v) => [0, 5, 12, 18, 28].includes(v), 'GST rate must be 0, 5, 12, 18 or 28'),
+  gstInclusive: z.boolean(),
+  items: z.array(invoiceItemSchema).min(1, 'Add at least one line item'),
+});
+
+export const invoiceProfileSchema = z.object({
+  name: z.string().trim().max(120),
+  address: z.string().trim().max(300),
+  gstin: z.string().trim().max(20),
+  phone: z.string().trim().max(20),
+});
