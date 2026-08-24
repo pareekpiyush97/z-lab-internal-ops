@@ -39,3 +39,17 @@ export const STOCK_CATEGORIES = [
   'Tools & Equipment',
   'Other',
 ] as const;
+
+// Car MODIFICATION menu -- offered via the "Car Services" intake (distinct
+// from the detailing/PPF/coating menu above).
+export const MODIFICATION_CATEGORIES: JobCategory[] = [
+  { label: 'Body & Exterior', icon: 'shield', services: ['Body Kit', 'Full Body Wrap', 'Custom Paint Job', 'Spoiler / Diffuser', 'Alloy Wheels'] },
+  { label: 'Interior', icon: 'sparkle', services: ['Custom Interior', 'Seat Upholstery', 'Ambient Lighting', 'Roof Lining'] },
+  { label: 'Performance', icon: 'sliders', services: ['Exhaust Upgrade', 'Suspension / Lowering', 'Engine Remap'] },
+  { label: 'Electronics', icon: 'layers', services: ['Android Infotainment', 'Sound System', 'Reverse Camera', 'ADAS / Sensors'] },
+  { label: 'Lighting', icon: 'droplet', services: ['LED / Projector Headlights', 'DRLs', 'Fog Lamps'] },
+];
+
+export const MODIFICATION_SERVICES: string[] = MODIFICATION_CATEGORIES.flatMap((c) => c.services);
+
+export const ALL_SERVICES: string[] = [...JOB_SERVICES, ...MODIFICATION_SERVICES];

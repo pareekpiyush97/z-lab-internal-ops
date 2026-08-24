@@ -4,7 +4,7 @@ import { adminFetch } from '@/lib/adminFetch';
 
 import { Fragment, useMemo, useState } from 'react';
 import type { Job } from '@/lib/types';
-import { JOB_CATEGORIES, JOB_SERVICES } from '@/lib/job-catalog';
+import { JOB_CATEGORIES, MODIFICATION_CATEGORIES, ALL_SERVICES } from '@/lib/job-catalog';
 import JobIcon from './JobIcon';
 import JobProcessPanel from './JobProcessPanel';
 
@@ -50,7 +50,7 @@ export default function JobsManager({ initialJobs }: { initialJobs: Job[] }) {
   const [jobs, setJobs] = useState(initialJobs);
   const [search, setSearch] = useState('');
   const [intakeOpen, setIntakeOpen] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
+  const [intakeCatalog, setIntakeCatalog] = useState<'detailing' | 'modification'>('detailing');
   const [intake, setIntake] = useState<IntakeForm>(EMPTY_INTAKE);
   const [intakeError, setIntakeError] = useState('');
   const [intakeSaving, setIntakeSaving] = useState(false);
@@ -101,7 +101,20 @@ export default function JobsManager({ initialJobs }: { initialJobs: Job[] }) {
     setIntake((prev) => ({ ...prev, services: new Set(prev.services).add(v) }));
     setCustomService('');
   };
-  const customIntakeServices = Array.from(intake.services).filter((s) => !JOB_SERVICES.includes(s));
+  const customIntakeServices = Array.from(intake.services).filter((s) => !ALL_SERVICES.includes(s));
+  const activeCategories = intakeCatalog === 'modification' ? MODIFICATION_CATEGORIES : JOB_CATEGORIES;
+  const openIntake = (catalog: 'detailing' | 'modification') => {
+    if (intakeOpen && intakeCatalog === catalog) {
+      setIntakeOpen(false);
+      return;
+    }
+    if (intakeCatalog !== catalog) {
+      setIntake((p) => ({ ...p, services: new Set<string>() }));
+      setCustomService('');
+    }
+    setIntakeCatalog(catalog);
+    setIntakeOpen(true);
+  };
 
   // Car list handlers (a customer can bring several cars at once).
   const addCar = () =>
@@ -239,48 +252,27 @@ export default function JobsManager({ initialJobs }: { initialJobs: Job[] }) {
         ))}
       </div>
 
-      {/* Add car + Car Services */}
+      {/* Add car (detailing) + Car Services (modification) — same form, different services */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button
-          onClick={() => setIntakeOpen((v) => !v)}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm hover:shadow transition-all"
+          onClick={() => openIntake('detailing')}
+          className={`text-sm font-medium px-4 py-2 rounded-lg shadow-sm hover:shadow transition-all ${
+            intakeOpen && intakeCatalog === 'detailing' ? 'bg-indigo-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+          }`}
         >
-          {intakeOpen ? 'Close' : '+ Add Car'}
+          {intakeOpen && intakeCatalog === 'detailing' ? 'Close' : '+ Add Car'}
         </button>
         <button
-          onClick={() => setServicesOpen((v) => !v)}
-          className="border border-slate-300 hover:border-slate-400 text-slate-700 hover:bg-slate-50 text-sm font-medium px-4 py-2 rounded-lg transition-all"
+          onClick={() => openIntake('modification')}
+          className={`text-sm font-medium px-4 py-2 rounded-lg transition-all border ${
+            intakeOpen && intakeCatalog === 'modification'
+              ? 'bg-slate-800 text-white border-slate-800'
+              : 'border-slate-300 hover:border-slate-400 text-slate-700 hover:bg-slate-50'
+          }`}
         >
-          {servicesOpen ? 'Close' : 'Car Services'}
+          {intakeOpen && intakeCatalog === 'modification' ? 'Close' : 'Car Services'}
         </button>
       </div>
-
-      {servicesOpen && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 mb-6 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-slate-800">Car services we offer</h3>
-            <span className="text-xs text-slate-400">{JOB_SERVICES.length} services</span>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {JOB_CATEGORIES.map((cat) => (
-              <div key={cat.label} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-                <div className="flex items-center gap-1.5 mb-2 text-slate-700">
-                  <JobIcon name={cat.icon} className="w-4 h-4 text-indigo-600" />
-                  <span className="text-xs font-semibold uppercase tracking-wide">{cat.label}</span>
-                </div>
-                <ul className="flex flex-col gap-1">
-                  {cat.services.map((s) => (
-                    <li key={s} className="text-sm text-slate-700 flex gap-1.5">
-                      <span className="text-indigo-400">•</span> {s}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-slate-400 mt-3">Reference list only. Job add karte waqt yehi services checkboxes mein aati hain.</p>
-        </div>
-      )}
 
       {intakeOpen && (
         <form onSubmit={submitIntake} className="rounded-xl border border-slate-200 bg-white p-4 mb-6 shadow-sm">
@@ -359,9 +351,9 @@ export default function JobsManager({ initialJobs }: { initialJobs: Job[] }) {
             </button>
           </div>
 
-          <label className="block text-xs font-medium text-slate-500 mb-2">Work needed (you can change it when you start)</label>
+          <label className="block text-xs font-medium text-slate-500 mb-2">{intakeCatalog === 'modification' ? 'Modification services' : 'Work needed'} (you can change it when you start)</label>
           <div className="space-y-3 mb-4">
-            {JOB_CATEGORIES.map((cat) => (
+            {activeCategories.map((cat) => (
               <div key={cat.label}>
                 <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1.5">
                   <JobIcon name={cat.icon} className="w-3.5 h-3.5" />
