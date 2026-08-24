@@ -188,3 +188,8 @@ export const invoiceProfileSchema = z.object({
   gstin: z.string().trim().max(20),
   phone: z.string().trim().max(20),
 });
+
+export const employeePaySchema = z.object({
+  payType: z.enum(['daily', 'monthly']),
+  payRate: z.number().int().min(0).max(100_000_000),
+});

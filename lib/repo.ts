@@ -16,6 +16,8 @@ import type {
   Employee,
   AttendanceRecord,
   AttendanceStatus,
+  PayType,
+  PayrollRow,
   Invoice,
   InvoiceItem,
   InvoiceBusinessProfile,
@@ -658,7 +660,14 @@ export async function getPnlSummary(period: 'today' | 'week' | 'month' | 'all'):
 // employees are seeded once if the employees table is empty.
 
 function mapEmployee(row: any): Employee {
-  return { id: row.id, name: row.name, active: row.active, createdAt: iso(row.created_at) };
+  return {
+    id: row.id,
+    name: row.name,
+    active: row.active,
+    payType: (row.pay_type as PayType) || 'daily',
+    payRate: row.pay_rate ?? 0,
+    createdAt: iso(row.created_at),
+  };
 }
 function mapAttendance(row: any): AttendanceRecord {
   return {
@@ -683,6 +692,8 @@ function ensureAttendanceSchema(): Promise<void> {
         active boolean not null default true,
         created_at timestamptz not null default now()
       )`);
+      await query(`alter table employees add column if not exists pay_type text not null default 'daily'`);
+      await query(`alter table employees add column if not exists pay_rate integer not null default 0`);
       await query(`create table if not exists attendance (
         id uuid primary key default gen_random_uuid(),
         employee_id uuid not null references employees(id) on delete cascade,
@@ -942,4 +953,36 @@ export async function setInvoiceProfile(profile: InvoiceBusinessProfile): Promis
   await setSetting('invoiceAddress', profile.address);
   await setSetting('invoiceGstin', profile.gstin);
   await setSetting('invoicePhone', profile.phone);
+}
+
+export async function updateEmployeePay(id: string, payType: PayType, payRate: number): Promise<Employee | null> {
+  await ensureAttendanceSchema();
+  const row = await queryOne('update employees set pay_type = $1, pay_rate = $2 where id = $3 returning *', [payType, payRate, id]);
+  return row ? mapEmployee(row) : null;
+}
+
+/** Per-employee attendance counts for [start, end) plus their pay setup. */
+export async function getPayrollForMonth(startDate: string, endDate: string): Promise<PayrollRow[]> {
+  await ensureAttendanceSchema();
+  const rows = await query(
+    `select e.id, e.name, e.pay_type, e.pay_rate,
+       count(*) filter (where a.status = 'present') as present,
+       count(*) filter (where a.status = 'half_day') as half,
+       count(*) filter (where a.status = 'leave') as leave
+     from employees e
+     left join attendance a on a.employee_id = e.id and a.date >= $1 and a.date < $2
+     where e.active = true
+     group by e.id, e.name, e.pay_type, e.pay_rate
+     order by e.name asc`,
+    [startDate, endDate]
+  );
+  return rows.map((r: any) => ({
+    employeeId: r.id,
+    name: r.name,
+    payType: (r.pay_type as PayType) || 'daily',
+    payRate: r.pay_rate ?? 0,
+    present: Number(r.present) || 0,
+    half: Number(r.half) || 0,
+    leave: Number(r.leave) || 0,
+  }));
 }

@@ -133,11 +133,25 @@ export interface VehicleSighting {
 // ---------------- Attendance ----------------
 export type AttendanceStatus = 'present' | 'half_day' | 'leave' | 'absent';
 
+export type PayType = 'daily' | 'monthly';
+
 export interface Employee {
   id: string;
   name: string;
   active: boolean;
+  payType: PayType;
+  payRate: number; // daily wage OR monthly salary, in rupees
   createdAt: string;
+}
+
+export interface PayrollRow {
+  employeeId: string;
+  name: string;
+  payType: PayType;
+  payRate: number;
+  present: number;
+  half: number;
+  leave: number;
 }
 
 export interface AttendanceRecord {

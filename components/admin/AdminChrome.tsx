@@ -17,6 +17,7 @@ const STAFF_NAV = [
 const OWNER_NAV = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/pnl', label: 'P&L' },
+  { href: '/admin/payroll', label: 'Payroll' },
   { href: '/admin/settings', label: 'Settings' },
 ];
 
