@@ -94,7 +94,7 @@ export default function InvoicesManager({
   };
 
   const changeNumber = async (inv: Invoice) => {
-    const next = window.prompt('Change invoice number:', inv.invoiceNumber);
+    const next = window.prompt('Edit invoice number:', inv.invoiceNumber);
     if (next === null) return;
     const num = next.trim();
     if (!num || num === inv.invoiceNumber) return;
@@ -267,7 +267,7 @@ export default function InvoicesManager({
                 <td className="px-4 py-2.5 font-semibold text-slate-800">{money(inv.total)}</td>
                 <td className="px-4 py-2.5 text-slate-500 text-xs">{new Date(inv.createdAt).toLocaleDateString('en-IN')}</td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                  <button onClick={() => changeNumber(inv)} className="text-xs text-slate-500 hover:text-slate-800 mr-3">Change №</button>
+                  <button onClick={() => changeNumber(inv)} className="text-xs text-slate-500 hover:text-slate-800 mr-3">Edit №</button>
                   <Link href={`/admin/invoices/${inv.id}`} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">View / Print</Link>
                 </td>
               </tr>
