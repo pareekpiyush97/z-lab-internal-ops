@@ -37,6 +37,10 @@ export default function StockManager({
   const [purchaseError, setPurchaseError] = useState('');
   const [purchaseSaving, setPurchaseSaving] = useState(false);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<PurchaseForm>(EMPTY_PURCHASE);
+  const [editError, setEditError] = useState('');
+
   const lowStockCount = useMemo(() => items.filter((i) => i.qty <= i.lowAt).length, [items]);
 
   const refreshItems = async () => {
@@ -158,6 +162,53 @@ export default function StockManager({
       router.refresh();
     } finally {
       setPurchaseSaving(false);
+    }
+  };
+
+  const startEditPurchase = (p: StockPurchase) => {
+    setEditingId(p.id);
+    setEditForm({ itemName: p.itemName, qty: String(p.qty), unitCost: String(p.unitCost) });
+    setEditError('');
+  };
+
+  const cancelEditPurchase = () => {
+    setEditingId(null);
+    setEditError('');
+  };
+
+  const saveEditPurchase = async (id: string) => {
+    const qty = Number(editForm.qty);
+    const unitCost = Number(editForm.unitCost);
+    if (!editForm.itemName.trim()) {
+      setEditError('Item name is required.');
+      return;
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setEditError('Enter a valid quantity.');
+      return;
+    }
+    if (!Number.isFinite(unitCost) || unitCost < 0) {
+      setEditError('Enter a valid unit cost.');
+      return;
+    }
+    setEditError('');
+    setBusyId(id);
+    try {
+      const res = await adminFetch(`/api/admin/stock-purchases/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemName: editForm.itemName.trim(), qty, unitCost }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setEditError(body.error || 'Could not update purchase.');
+        return;
+      }
+      setEditingId(null);
+      await Promise.all([refreshItems(), refreshPurchases()]);
+      router.refresh();
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -381,25 +432,88 @@ export default function StockManager({
                   <th className="px-4 py-2.5 font-medium">Unit cost</th>
                   <th className="px-4 py-2.5 font-medium">Total</th>
                   <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium text-right">Edit</th>
                 </tr>
               </thead>
               <tbody>
                 {purchases.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-400 text-sm">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-400 text-sm">
                       No purchases logged yet.
                     </td>
                   </tr>
                 )}
-                {purchases.map((p) => (
-                  <tr key={p.id} className="border-b border-slate-100 last:border-0">
-                    <td className="px-4 py-3 font-medium text-slate-800">{p.itemName}</td>
-                    <td className="px-4 py-3 text-slate-600">{p.qty}</td>
-                    <td className="px-4 py-3 text-slate-600">₹{p.unitCost.toLocaleString('en-IN')}</td>
-                    <td className="px-4 py-3 text-slate-700 font-medium">₹{p.totalCost.toLocaleString('en-IN')}</td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">{new Date(p.purchasedAt).toLocaleDateString('en-IN')}</td>
-                  </tr>
-                ))}
+                {purchases.map((p) =>
+                  editingId === p.id ? (
+                    <tr key={p.id} className="border-b border-slate-100 last:border-0 bg-slate-50">
+                      <td className="px-4 py-2">
+                        <input
+                          type="text"
+                          value={editForm.itemName}
+                          onChange={(e) => setEditForm((f) => ({ ...f, itemName: e.target.value }))}
+                          className="w-full min-w-[8rem] rounded-md border border-slate-300 bg-white text-slate-900 px-2 py-1 text-sm"
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <input
+                          type="number"
+                          min={1}
+                          value={editForm.qty}
+                          onChange={(e) => setEditForm((f) => ({ ...f, qty: e.target.value }))}
+                          className="w-20 rounded-md border border-slate-300 bg-white text-slate-900 px-2 py-1 text-sm"
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <input
+                          type="number"
+                          min={0}
+                          value={editForm.unitCost}
+                          onChange={(e) => setEditForm((f) => ({ ...f, unitCost: e.target.value }))}
+                          className="w-24 rounded-md border border-slate-300 bg-white text-slate-900 px-2 py-1 text-sm"
+                        />
+                      </td>
+                      <td className="px-4 py-2 text-slate-700 font-medium">
+                        ₹{((Number(editForm.qty) || 0) * (Number(editForm.unitCost) || 0)).toLocaleString('en-IN')}
+                      </td>
+                      <td className="px-4 py-2 text-slate-500 text-xs">{new Date(p.purchasedAt).toLocaleDateString('en-IN')}</td>
+                      <td className="px-4 py-2">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => saveEditPurchase(p.id)}
+                            disabled={busyId === p.id}
+                            className="text-xs font-medium text-white bg-slate-800 hover:bg-slate-900 px-2.5 py-1 rounded-md disabled:opacity-60"
+                          >
+                            {busyId === p.id ? 'Saving…' : 'Save'}
+                          </button>
+                          <button
+                            onClick={cancelEditPurchase}
+                            disabled={busyId === p.id}
+                            className="text-xs font-medium text-slate-500 hover:text-slate-700 disabled:opacity-60"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                        {editError && <p className="text-xs text-red-600 mt-1 text-right">{editError}</p>}
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr key={p.id} className="border-b border-slate-100 last:border-0">
+                      <td className="px-4 py-3 font-medium text-slate-800">{p.itemName}</td>
+                      <td className="px-4 py-3 text-slate-600">{p.qty}</td>
+                      <td className="px-4 py-3 text-slate-600">₹{p.unitCost.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3 text-slate-700 font-medium">₹{p.totalCost.toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3 text-slate-500 text-xs">{new Date(p.purchasedAt).toLocaleDateString('en-IN')}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          onClick={() => startEditPurchase(p)}
+                          className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                        >
+                          Edit
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                )}
               </tbody>
             </table>
           </div>

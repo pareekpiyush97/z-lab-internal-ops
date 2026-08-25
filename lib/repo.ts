@@ -581,6 +581,57 @@ export async function createStockPurchase(input: {
   return mapStockPurchase(row);
 }
 
+export async function updateStockPurchase(
+  id: string,
+  input: { itemName: string; qty: number; unitCost: number }
+): Promise<StockPurchase | null> {
+  const existing = await queryOne<any>('select * from stock_purchases where id = $1', [id]);
+  if (!existing) return null;
+
+  const oldQty = Number(existing.qty);
+  const oldStockItemId = existing.stock_item_id as string | null;
+  const oldName = String(existing.item_name);
+  const totalCost = input.qty * input.unitCost;
+  const sameName = oldName.trim().toLowerCase() === input.itemName.trim().toLowerCase();
+
+  let stockItemId = oldStockItemId;
+
+  if (sameName) {
+    // Same item -- nudge the linked stock count by only the qty *delta*.
+    if (oldStockItemId) {
+      const delta = input.qty - oldQty;
+      if (delta !== 0) {
+        await query('update stock_items set qty = GREATEST(qty + $1, 0) where id = $2', [delta, oldStockItemId]);
+      }
+    }
+  } else {
+    // Item name changed: undo this purchase's contribution to the old item,
+    // then find-or-create the new item and add the new qty (mirrors createStockPurchase).
+    if (oldStockItemId) {
+      await query('update stock_items set qty = GREATEST(qty - $1, 0) where id = $2', [oldQty, oldStockItemId]);
+    }
+    const existingItem = await queryOne<{ id: string }>('select id from stock_items where lower(name) = lower($1)', [
+      input.itemName,
+    ]);
+    if (existingItem) {
+      stockItemId = existingItem.id;
+      await query('update stock_items set qty = qty + $1 where id = $2', [input.qty, stockItemId]);
+    } else {
+      const created = await createStockItem({ name: input.itemName, category: 'Other', qty: input.qty, unit: 'pcs' });
+      stockItemId = created.id;
+    }
+  }
+
+  const row = await queryOne(
+    `update stock_purchases
+     set item_name = $1, qty = $2, unit_cost = $3, total_cost = $4, stock_item_id = $5
+     where id = $6
+     returning *`,
+    [input.itemName, input.qty, input.unitCost, totalCost, stockItemId, id]
+  );
+  return row ? mapStockPurchase(row) : null;
+}
+
 // ---------------- Reminders (owner-only) ----------------
 
 export async function listReminders(): Promise<Reminder[]> {
