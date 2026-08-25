@@ -632,6 +632,20 @@ export async function updateStockPurchase(
   return row ? mapStockPurchase(row) : null;
 }
 
+export async function deleteStockPurchase(id: string): Promise<boolean> {
+  const existing = await queryOne<any>('select * from stock_purchases where id = $1', [id]);
+  if (!existing) return false;
+  // Roll back this purchase's contribution to the linked stock item.
+  if (existing.stock_item_id) {
+    await query('update stock_items set qty = GREATEST(qty - $1, 0) where id = $2', [
+      Number(existing.qty),
+      existing.stock_item_id,
+    ]);
+  }
+  await query('delete from stock_purchases where id = $1', [id]);
+  return true;
+}
+
 // ---------------- Reminders (owner-only) ----------------
 
 export async function listReminders(): Promise<Reminder[]> {

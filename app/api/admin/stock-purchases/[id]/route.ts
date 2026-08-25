@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { stockPurchaseSchema } from '@/lib/validation';
-import { updateStockPurchase } from '@/lib/repo';
+import { updateStockPurchase, deleteStockPurchase } from '@/lib/repo';
 
 // Owner-only: middleware already gates the /api/admin/stock-purchases prefix.
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -22,4 +22,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!purchase) return NextResponse.json({ error: 'Purchase not found.' }, { status: 404 });
 
   return NextResponse.json({ purchase });
+}
+
+export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ok = await deleteStockPurchase(id);
+  if (!ok) return NextResponse.json({ error: 'Purchase not found.' }, { status: 404 });
+  return NextResponse.json({ ok: true });
 }

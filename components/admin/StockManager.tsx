@@ -176,6 +176,21 @@ export default function StockManager({
     setEditError('');
   };
 
+  const deletePurchase = async (p: StockPurchase) => {
+    if (!confirm(`Delete this purchase of "${p.itemName}" (qty ${p.qty})? This also removes ${p.qty} from stock. This can't be undone.`)) return;
+    setBusyId(p.id);
+    try {
+      const res = await adminFetch(`/api/admin/stock-purchases/${p.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        if (editingId === p.id) setEditingId(null);
+        await Promise.all([refreshItems(), refreshPurchases()]);
+        router.refresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const saveEditPurchase = async (id: string) => {
     const qty = Number(editForm.qty);
     const unitCost = Number(editForm.unitCost);
@@ -432,7 +447,7 @@ export default function StockManager({
                   <th className="px-4 py-2.5 font-medium">Unit cost</th>
                   <th className="px-4 py-2.5 font-medium">Total</th>
                   <th className="px-4 py-2.5 font-medium">Date</th>
-                  <th className="px-4 py-2.5 font-medium text-right">Edit</th>
+                  <th className="px-4 py-2.5 font-medium text-right"></th>
                 </tr>
               </thead>
               <tbody>
@@ -504,12 +519,21 @@ export default function StockManager({
                       <td className="px-4 py-3 text-slate-700 font-medium">₹{p.totalCost.toLocaleString('en-IN')}</td>
                       <td className="px-4 py-3 text-slate-500 text-xs">{new Date(p.purchasedAt).toLocaleDateString('en-IN')}</td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => startEditPurchase(p)}
-                          className="text-xs font-medium text-blue-600 hover:text-blue-700"
-                        >
-                          Edit
-                        </button>
+                        <div className="flex items-center justify-end gap-3">
+                          <button
+                            onClick={() => startEditPurchase(p)}
+                            className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => deletePurchase(p)}
+                            disabled={busyId === p.id}
+                            className="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-60"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
