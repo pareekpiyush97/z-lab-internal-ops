@@ -42,6 +42,7 @@ export default function InvoicesManager({
   const [items, setItems] = useState<{ description: string; amount: string }[]>([{ description: '', amount: '' }]);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const numericItems = items.map((i) => ({ amount: Number(i.amount) || 0 }));
   const calc = useMemo(() => computeGst(numericItems, form.gstRate, form.gstInclusive), [items, form.gstRate, form.gstInclusive]);
@@ -60,36 +61,73 @@ export default function InvoicesManager({
   const updateItem = (i: number, field: 'description' | 'amount', val: string) =>
     setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [field]: val } : it)));
 
-  const createInvoice = async () => {
+  const resetForm = () => {
+    setForm({ invoiceNumber: '', customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
+    setItems([{ description: '', amount: '' }]);
+    setEditingId(null);
+    setErr('');
+    setOpen(false);
+  };
+
+  const startEdit = (inv: Invoice) => {
+    setEditingId(inv.id);
+    setForm({
+      invoiceNumber: inv.invoiceNumber,
+      customerName: inv.customerName,
+      customerPhone: inv.customerPhone || '',
+      customerAddress: inv.customerAddress || '',
+      customerGstin: inv.customerGstin || '',
+      gstRate: inv.gstRate,
+      gstInclusive: inv.gstInclusive,
+      jobId: '',
+    });
+    setItems(inv.items.length ? inv.items.map((it) => ({ description: it.description, amount: String(it.amount) })) : [{ description: '', amount: '' }]);
+    setErr('');
+    setOpen(true);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const submitInvoice = async () => {
     setErr('');
     if (!form.customerName.trim()) { setErr('Customer name chahiye.'); return; }
     const cleanItems = items
       .map((i) => ({ description: i.description.trim(), amount: Math.round(Number(i.amount) || 0) }))
       .filter((i) => i.description && i.amount > 0);
     if (cleanItems.length === 0) { setErr('Kam se kam ek item + amount daalo.'); return; }
+    const payload = {
+      invoiceNumber: form.invoiceNumber.trim() || null,
+      jobId: form.jobId || null,
+      customerName: form.customerName.trim(),
+      customerPhone: form.customerPhone.trim() || null,
+      customerAddress: form.customerAddress.trim() || null,
+      customerGstin: form.customerGstin.trim() || null,
+      gstRate: form.gstRate,
+      gstInclusive: form.gstInclusive,
+      items: cleanItems,
+    };
     setSaving(true);
     try {
-      const res = await adminFetch('/api/admin/invoices', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          invoiceNumber: form.invoiceNumber.trim() || null,
-          jobId: form.jobId || null,
-          customerName: form.customerName.trim(),
-          customerPhone: form.customerPhone.trim() || null,
-          customerAddress: form.customerAddress.trim() || null,
-          customerGstin: form.customerGstin.trim() || null,
-          gstRate: form.gstRate,
-          gstInclusive: form.gstInclusive,
-          items: cleanItems,
-        }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) { setErr(body.error || 'Could not create invoice.'); return; }
-      setInvoices((p) => [body.invoice as Invoice, ...p]);
-      setForm({ invoiceNumber: '', customerName: '', customerPhone: '', customerAddress: '', customerGstin: '', gstRate: 18, gstInclusive: true, jobId: '' });
-      setItems([{ description: '', amount: '' }]);
-      setOpen(false);
+      if (editingId) {
+        const res = await adminFetch(`/api/admin/invoices/${editingId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) { setErr(body.error || 'Could not save changes.'); return; }
+        setInvoices((p) => p.map((x) => (x.id === editingId ? (body.invoice as Invoice) : x)));
+        resetForm();
+      } else {
+        const res = await adminFetch('/api/admin/invoices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) { setErr(body.error || 'Could not create invoice.'); return; }
+        setInvoices((p) => [body.invoice as Invoice, ...p]);
+        resetForm();
+      }
     } finally { setSaving(false); }
   };
 
@@ -163,14 +201,15 @@ export default function InvoicesManager({
 
       {/* New invoice */}
       <div className="mb-4">
-        <button onClick={() => setOpen((v) => !v)} className="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm">
+        <button onClick={() => (open ? resetForm() : setOpen(true))} className="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm">
           {open ? 'Close' : '+ New GST invoice'}
         </button>
       </div>
 
       {open && (
         <div className="mb-6 rounded-xl border border-line bg-panel p-4 flex flex-col gap-3">
-          {jobs.length > 0 && (
+          <div className="text-sm font-semibold text-paper">{editingId ? 'Edit invoice' : 'New GST invoice'}</div>
+          {jobs.length > 0 && !editingId && (
             <div>
               <label className="block text-xs font-medium text-paperdim mb-1">Load from a car/job (optional)</label>
               <select value={form.jobId} onChange={(e) => loadFromJob(e.target.value)} className={dark}>
@@ -234,10 +273,11 @@ export default function InvoicesManager({
           </div>
 
           {err && <p className="text-xs text-red-400">{err}</p>}
-          <div>
-            <button onClick={createInvoice} disabled={saving} className="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg disabled:opacity-60">
-              {saving ? 'Creating…' : 'Create invoice'}
+          <div className="flex items-center gap-3">
+            <button onClick={submitInvoice} disabled={saving} className="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg disabled:opacity-60">
+              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create invoice'}
             </button>
+            <button onClick={resetForm} className="text-sm text-paperdim hover:text-paper">Cancel</button>
           </div>
         </div>
       )}
@@ -267,6 +307,7 @@ export default function InvoicesManager({
                 <td className="px-4 py-2.5 font-semibold text-slate-800">{money(inv.total)}</td>
                 <td className="px-4 py-2.5 text-slate-500 text-xs">{new Date(inv.createdAt).toLocaleDateString('en-IN')}</td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                  <button onClick={() => startEdit(inv)} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 mr-3">Edit</button>
                   <button onClick={() => changeNumber(inv)} className="text-xs text-slate-500 hover:text-slate-800 mr-3">Edit №</button>
                   <Link href={`/admin/invoices/${inv.id}`} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">View / Print</Link>
                 </td>

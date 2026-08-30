@@ -979,6 +979,67 @@ export async function updateInvoiceNumber(id: string, invoiceNumber: string): Pr
   return row ? mapInvoice(row) : null;
 }
 
+export async function updateInvoice(
+  id: string,
+  input: {
+    invoiceNumber?: string | null;
+    customerName: string;
+    customerPhone?: string | null;
+    customerAddress?: string | null;
+    customerGstin?: string | null;
+    gstRate: number;
+    gstInclusive: boolean;
+    items: InvoiceItem[];
+  }
+): Promise<Invoice | null> {
+  await ensureInvoiceSchema();
+  const existing = await queryOne('select id from invoices where id = $1', [id]);
+  if (!existing) return null;
+
+  const items = input.items.map((i) => ({ description: i.description.trim(), amount: Math.round(Number(i.amount) || 0) }));
+  const { taxable, cgst, sgst, total } = computeGst(items, input.gstRate, input.gstInclusive);
+
+  const custom = input.invoiceNumber?.trim();
+  if (custom) {
+    const dup = await queryOne('select id from invoices where lower(invoice_number) = lower($1) and id != $2', [custom, id]);
+    if (dup) throw new DuplicateInvoiceNumberError(`Invoice number "${custom}" already exists.`);
+  }
+
+  const sets = [
+    'customer_name = $1',
+    'customer_phone = $2',
+    'customer_address = $3',
+    'customer_gstin = $4',
+    'gst_rate = $5',
+    'gst_inclusive = $6',
+    'items = $7::jsonb',
+    'taxable = $8',
+    'cgst = $9',
+    'sgst = $10',
+    'total = $11',
+  ];
+  const vals: unknown[] = [
+    input.customerName.trim(),
+    input.customerPhone?.trim() || null,
+    input.customerAddress?.trim() || null,
+    input.customerGstin?.trim()?.toUpperCase() || null,
+    input.gstRate,
+    input.gstInclusive,
+    JSON.stringify(items),
+    taxable,
+    cgst,
+    sgst,
+    total,
+  ];
+  if (custom) {
+    vals.push(custom);
+    sets.push(`invoice_number = $${vals.length}`);
+  }
+  vals.push(id);
+  const row = await queryOne(`update invoices set ${sets.join(', ')} where id = $${vals.length} returning *`, vals);
+  return row ? mapInvoice(row) : null;
+}
+
 export async function createInvoice(input: {
   invoiceNumber?: string | null;
   jobId?: string | null;
