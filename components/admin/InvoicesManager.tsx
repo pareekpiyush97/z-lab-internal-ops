@@ -131,21 +131,6 @@ export default function InvoicesManager({
     } finally { setSaving(false); }
   };
 
-  const changeNumber = async (inv: Invoice) => {
-    const next = window.prompt('Edit invoice number:', inv.invoiceNumber);
-    if (next === null) return;
-    const num = next.trim();
-    if (!num || num === inv.invoiceNumber) return;
-    const res = await adminFetch(`/api/admin/invoices/${inv.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ invoiceNumber: num }),
-    });
-    const b = await res.json().catch(() => ({}));
-    if (res.ok) setInvoices((p) => p.map((x) => (x.id === inv.id ? (b.invoice as Invoice) : x)));
-    else alert(b.error || 'Could not change number.');
-  };
-
   const saveProfile = async () => {
     setProfSaving(true);
     try {
@@ -308,7 +293,6 @@ export default function InvoicesManager({
                 <td className="px-4 py-2.5 text-slate-500 text-xs">{new Date(inv.createdAt).toLocaleDateString('en-IN')}</td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap">
                   <button onClick={() => startEdit(inv)} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 mr-3">Edit</button>
-                  <button onClick={() => changeNumber(inv)} className="text-xs text-slate-500 hover:text-slate-800 mr-3">Edit №</button>
                   <Link href={`/admin/invoices/${inv.id}`} className="text-xs font-medium text-indigo-600 hover:text-indigo-700">View / Print</Link>
                 </td>
               </tr>
