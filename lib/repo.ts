@@ -1,4 +1,5 @@
 import { query, queryOne } from './db';
+import { softDeleteById } from './backup';
 import type {
   Service,
   GalleryItem,
@@ -230,8 +231,7 @@ export async function updateService(
 }
 
 export async function deleteService(serviceId: string): Promise<boolean> {
-  const rows = await query('delete from services where id = $1 returning id', [serviceId]);
-  return rows.length > 0;
+  return softDeleteById('services', serviceId);
 }
 
 // ---------------- Gallery ----------------
@@ -272,8 +272,7 @@ export async function updateGalleryItem(
 }
 
 export async function deleteGalleryItem(itemId: string): Promise<boolean> {
-  const rows = await query('delete from gallery_items where id = $1 returning id', [itemId]);
-  return rows.length > 0;
+  return softDeleteById('gallery_items', itemId);
 }
 
 // ---------------- Leads ----------------
@@ -314,8 +313,7 @@ export async function updateLead(
 }
 
 export async function deleteLead(leadId: string): Promise<boolean> {
-  const rows = await query('delete from leads where id = $1 returning id', [leadId]);
-  return rows.length > 0;
+  return softDeleteById('leads', leadId);
 }
 
 // ---------------- Admin users ----------------
@@ -498,8 +496,7 @@ export async function searchJobsByPlate(plateQuery: string): Promise<Job[]> {
 }
 
 export async function deleteJob(jobId: string): Promise<boolean> {
-  const rows = await query('delete from jobs where id = $1 returning id', [jobId]);
-  return rows.length > 0;
+  return softDeleteById('jobs', jobId);
 }
 
 // ---------------- Stock & Logistics ----------------
@@ -536,8 +533,7 @@ export async function adjustStockQty(itemId: string, delta: number): Promise<Sto
 }
 
 export async function deleteStockItem(itemId: string): Promise<boolean> {
-  const rows = await query('delete from stock_items where id = $1 returning id', [itemId]);
-  return rows.length > 0;
+  return softDeleteById('stock_items', itemId);
 }
 
 // ---------------- Stock purchases (owner-only; feeds P&L cost) ----------------
@@ -642,8 +638,7 @@ export async function deleteStockPurchase(id: string): Promise<boolean> {
       existing.stock_item_id,
     ]);
   }
-  await query('delete from stock_purchases where id = $1', [id]);
-  return true;
+  return softDeleteById('stock_purchases', id);
 }
 
 // ---------------- Reminders (owner-only) ----------------
@@ -664,8 +659,7 @@ export async function toggleReminder(reminderId: string, done: boolean): Promise
 }
 
 export async function deleteReminder(reminderId: string): Promise<boolean> {
-  const rows = await query('delete from reminders where id = $1 returning id', [reminderId]);
-  return rows.length > 0;
+  return softDeleteById('reminders', reminderId);
 }
 
 // ---------------- P&L (owner-only) ----------------

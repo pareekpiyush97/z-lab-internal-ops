@@ -15,7 +15,7 @@ const SESSION_COOKIE_NAME = 'techplus_session';
 // History -- matching the original prototype's staff-console vs
 // PIN-gated-owner-console split, just with real auth instead of a PIN.
 const OWNER_ONLY_EXACT_PAGES = new Set(['/admin']);
-const OWNER_ONLY_PAGE_PREFIXES = ['/admin/pnl', '/admin/payroll', '/admin/services', '/admin/gallery', '/admin/settings'];
+const OWNER_ONLY_PAGE_PREFIXES = ['/admin/pnl', '/admin/payroll', '/admin/services', '/admin/gallery', '/admin/settings', '/admin/backup'];
 const OWNER_ONLY_API_PREFIXES = [
   '/api/admin/payroll',
   '/api/admin/pnl',
@@ -24,6 +24,8 @@ const OWNER_ONLY_API_PREFIXES = [
   '/api/admin/settings',
   '/api/admin/upload',
   '/api/admin/stock-purchases',
+  '/api/admin/trash',
+  '/api/admin/backups',
 ];
 
 function isOwnerOnlyPage(pathname: string): boolean {

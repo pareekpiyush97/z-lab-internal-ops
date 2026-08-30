@@ -2,10 +2,12 @@ export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
 import { listLeads, listServices, listGallery } from '@/lib/repo';
+import { maybeDailyBackup } from '@/lib/backup';
 import StatCard from '@/components/admin/StatCard';
 
 export default async function AdminOverviewPage() {
-  const [leads, services, gallery] = await Promise.all([listLeads(), listServices(), listGallery()]);
+  // maybeDailyBackup runs in parallel — creates today's auto-backup if missing (no cron needed).
+  const [leads, services, gallery] = await Promise.all([listLeads(), listServices(), listGallery(), maybeDailyBackup()]);
 
   const newLeads = leads.filter((l) => l.status === 'new').length;
   const activeServices = services.filter((s) => s.isActive).length;
