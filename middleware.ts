@@ -86,7 +86,7 @@ export async function middleware(request: NextRequest) {
     if (isApi && isOwnerOnlyApi(pathname)) {
       return NextResponse.json({ error: 'Forbidden -- owner access required.' }, { status: 403 });
     }
-    if (!isApi && isOwnerOnlyPcge(pathname)) {
+    if (!isApi && isOwnerOnlyPage(pathname)) {
       return NextResponse.redirect(new URL('/admin/jobs', request.url));
     }
   }
