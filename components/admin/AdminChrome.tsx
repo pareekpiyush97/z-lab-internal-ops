@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import UpdatePopup from './UpdatePopup';
 
 const STAFF_NAV = [
   { href: '/admin/jobs', label: 'Work' },
@@ -82,6 +83,7 @@ export default function AdminChrome({
 
   return (
     <div className="min-h-screen md:flex bg-ink text-paper font-inter">
+      <UpdatePopup />
       {/* Mobile top bar (hidden on desktop) */}
       <header className="no-print md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-line bg-panel px-4 py-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
