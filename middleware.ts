@@ -8,6 +8,8 @@ import { jwtVerify } from 'jose';
 // secret + JWT shape so both verify the exact same token.
 
 const SESSION_COOKIE_NAME = 'techplus_session';
+// Keep in sync with lib/auth.ts SESSION_VERSION. Bump to force-logout everyone.
+const SESSION_VERSION = 2;
 
 // Owner-only surfaces: business/marketing admin (leads, services, gallery,
 // settings, uploads) and the shop's financials (P&L, purchases, reminders).
@@ -49,6 +51,7 @@ async function readSession(request: NextRequest): Promise<{ role: string } | nul
   if (!key) return null;
   try {
     const { payload } = await jwtVerify(token, key);
+    if (payload.v !== SESSION_VERSION) return null;
     if (payload.role !== 'owner' && payload.role !== 'staff') return null;
     return { role: payload.role };
   } catch {
@@ -83,7 +86,7 @@ export async function middleware(request: NextRequest) {
     if (isApi && isOwnerOnlyApi(pathname)) {
       return NextResponse.json({ error: 'Forbidden -- owner access required.' }, { status: 403 });
     }
-    if (!isApi && isOwnerOnlyPage(pathname)) {
+    if (!isApi && isOwnerOnlyPcge(pathname)) {
       return NextResponse.redirect(new URL('/admin/jobs', request.url));
     }
   }
