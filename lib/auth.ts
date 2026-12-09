@@ -12,6 +12,9 @@ import { SignJWT, jwtVerify } from 'jose';
 
 export const SESSION_COOKIE_NAME = 'techplus_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+// Bump this to force-log-out every existing session (older tokens lack this
+// version / carry an older one, so they stop verifying). Kept in sync with middleware.ts.
+export const SESSION_VERSION = 2;
 
 export function getSessionSecretKey(): Uint8Array {
   const secret = process.env.SESSION_SECRET;
@@ -30,7 +33,7 @@ export interface SessionPayload {
 }
 
 export async function createSession(payload: SessionPayload): Promise<void> {
-  const token = await new SignJWT({ username: payload.username, role: payload.role })
+  const token = await new SignJWT({ username: payload.username, role: payload.role, v: SESSION_VERSION })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(payload.sub)
     .setIssuedAt()
@@ -61,7 +64,8 @@ export async function getSession(): Promise<SessionPayload | null> {
     if (
       typeof payload.sub !== 'string' ||
       typeof payload.username !== 'string' ||
-      (payload.role !== 'owner' && payload.role !== 'staff')
+      (payload.role !== 'owner' && payload.role !== 'staff') ||
+      payload.v !== SESSION_VERSION
     ) {
       return null;
     }
